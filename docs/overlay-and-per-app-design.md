@@ -117,8 +117,8 @@ Status: shipped 2026-05-17.
 
 Implementation:
 
-1. `DirectBootStateStore` mirrors only the last active tint matrix, selected engine, `enabled`, and `active` flags into device-protected DataStore while the user is unlocked.
-2. `LockedBootReceiver` listens for `LOCKED_BOOT_COMPLETED` and starts `LumenService.ACTION_DIRECT_BOOT_RESTORE` only when the mirror says a tint was active.
+1. `DirectBootStateStore` mirrors only the last active tint matrix, selected engine, `enabled`, and `active` flags, plus the schedule's next flips (time and matrix), into device-protected DataStore while the user is unlocked. A fixed schedule mirrors two flips and a solar schedule one, so the mirror never holds a sunrise and a sunset together.
+2. `LockedBootReceiver` listens for `LOCKED_BOOT_COMPLETED` and starts `LumenService.ACTION_DIRECT_BOOT_RESTORE` when the mirror says a tint is active now or due at a mirrored flip. The restore sets an alarm for the next flip and runs again when it fires, until the first unlock hands over to the ordinary schedule alarm.
 3. `LumenService` skips credential-protected preferences before unlock, applies the mirrored matrix directly, and degrades SurfaceFlinger/KCAL choices to Overlay until the user unlocks.
 
 The practical benefit for users is that the last active tint can come back on a fresh boot before unlock, which matters for users who unlock once per long stretch. Remaining proof belongs in `docs/device-matrix.md` hardware / emulator rows.

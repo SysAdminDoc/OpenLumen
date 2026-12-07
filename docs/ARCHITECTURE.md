@@ -32,7 +32,7 @@ Everything else is a view:
 - The tile subscribes to `prefs.flow` on every `onStartListening()`.
 - The boot receiver writes `enabled=true` and lets the service flow do the rest.
 
-Direct Boot is the only intentional mirror. `DirectBootMirror` writes a small device-protected `DirectBootStateStore` snapshot containing the last active tint matrix, selected engine, and enabled/active flags. `LockedBootReceiver` uses that mirror before first unlock and does not read the full preferences blob until credential-protected storage is available.
+Direct Boot is the only intentional mirror. `DirectBootMirror` writes a small device-protected `DirectBootStateStore` snapshot containing the last active tint matrix, selected engine, enabled/active flags, and the schedule's next flips (two for a fixed schedule, one for a solar schedule), each with its time and matrix. `LockedBootReceiver` uses that mirror before first unlock and does not read the full preferences blob until credential-protected storage is available.
 
 Writers all go through `prefs.update { current -> next }` so concurrent toggles (UI + tile + boot) never race on read-modify-write.
 
