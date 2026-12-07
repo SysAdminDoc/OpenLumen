@@ -314,27 +314,39 @@ fun phaseMatrix(
     FilterPhase.OFF -> LumenMatrix.IDENTITY
 }
 
+/** Whose preset is on screen: the user's own, or one the schedule swapped in. */
+enum class ShownPresetSource { OWN, DAY, BEDTIME }
+
+data class ShownPreset(val key: String, val source: ShownPresetSource)
+
 /**
  * The preset the schedule has on screen at [now], for the places that name
- * it (the Quick Settings tiles): the bedtime preset from bedtime on and the
- * day preset outside the window (#32), otherwise the user's own.
+ * it (the Quick Settings tiles and the Home header): the bedtime preset from
+ * bedtime on and the day preset outside the window (#32), otherwise the
+ * user's own.
  *
  * A tile has the settings and a clock, nothing else. Until-next-alarm needs
  * the alarm to know its window, and with the light sensor on the hours
  * outside the window carry either the day preset or the user's, so both keep
  * the user's own name instead of guessing.
  */
-fun shownPresetKey(prefs: Preferences, now: ZonedDateTime = ZonedDateTime.now()): String {
+fun shownPreset(prefs: Preferences, now: ZonedDateTime = ZonedDateTime.now()): ShownPreset {
+    val own = ShownPreset(prefs.activePresetKey, ShownPresetSource.OWN)
     val mode = mapScheduleMode(prefs.schedule, nextAlarmAt = null)
-    if (mode !is ScheduleMode.FixedTime && mode !is ScheduleMode.Solar) return prefs.activePresetKey
+    if (mode !is ScheduleMode.FixedTime && mode !is ScheduleMode.Solar) return own
     val phase = filterPhase(prefs, mode, scheduleActive = isActive(mode, now), lightActive = false, now = now)
     val scheduled = when (phase) {
-        FilterPhase.BEDTIME -> prefs.schedule.bedtimePresetKey
-        FilterPhase.DAY -> prefs.schedule.dayPresetKey.takeUnless { prefs.lightSensorEnabled }
+        FilterPhase.BEDTIME -> schedulePresetKeyOrNull(prefs.schedule.bedtimePresetKey)
+            ?.let { ShownPreset(it, ShownPresetSource.BEDTIME) }
+        FilterPhase.DAY -> schedulePresetKeyOrNull(prefs.schedule.dayPresetKey.takeUnless { prefs.lightSensorEnabled })
+            ?.let { ShownPreset(it, ShownPresetSource.DAY) }
         FilterPhase.NIGHT, FilterPhase.OFF -> null
     }
-    return schedulePresetKeyOrNull(scheduled) ?: prefs.activePresetKey
+    return scheduled ?: own
 }
+
+fun shownPresetKey(prefs: Preferences, now: ZonedDateTime = ZonedDateTime.now()): String =
+    shownPreset(prefs, now).key
 
 /**
  * How many flips the Locked Boot mirror may carry for [mode].

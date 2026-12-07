@@ -82,7 +82,10 @@ import com.openlumen.engine.DriverProbe
 import com.openlumen.engine.EngineCapability
 import com.openlumen.ui.components.LevelsControls
 import com.openlumen.prefs.Preferences
+import com.openlumen.prefs.ScheduleModeDto
 import com.openlumen.prefs.effectiveMatrix
+import com.openlumen.service.ShownPresetSource
+import com.openlumen.service.shownPreset
 import com.openlumen.service.bedtimeTarget
 import com.openlumen.service.dayFilterTarget
 import com.openlumen.service.driverTargets
@@ -94,6 +97,10 @@ import com.openlumen.viewmodel.OpenLumenViewModel
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import java.time.Duration
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
@@ -102,6 +109,33 @@ import kotlin.math.roundToInt
  * low-dim region where pulse-width-modulation flicker is most visible.
  */
 private const val DIM_FINE_STEP: Float = 0.005f
+
+/** A preset's display name, with the user's rename when there is one. */
+@Composable
+private fun labelFor(prefs: Preferences, key: String): String = presetLabel(
+    key = key,
+    fallback = Presets.byKey(key)?.displayName ?: key,
+    override = prefs.presetNameOverrides[key]
+)
+
+/**
+ * The wall clock, re-read at each minute mark while [ticking]. Schedule
+ * boundaries fall on whole minutes, so the header's day or bedtime label
+ * changes on time without a faster timer.
+ */
+@Composable
+private fun rememberMinuteClock(ticking: Boolean): ZonedDateTime {
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
+    LaunchedEffect(ticking) {
+        now = ZonedDateTime.now()
+        while (ticking) {
+            val nextMinute = now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
+            delay(Duration.between(ZonedDateTime.now(), nextMinute).toMillis().coerceAtLeast(0L) + 50L)
+            now = ZonedDateTime.now()
+        }
+    }
+    return now
+}
 
 @Composable
 fun HomeScreen(
@@ -119,12 +153,20 @@ fun HomeScreen(
         return
     }
 
-    val preset = Presets.byKey(prefs.activePresetKey)
-    val activePresetLabel = presetLabel(
-        key = prefs.activePresetKey,
-        fallback = preset?.displayName ?: prefs.activePresetKey,
-        override = prefs.presetNameOverrides[prefs.activePresetKey]
-    )
+    val activePresetLabel = labelFor(prefs, prefs.activePresetKey)
+    // #32: a fixed or solar schedule can show its day or bedtime preset in
+    // place of the user's own, so the header names whichever one is on screen.
+    val scheduleSwapsPresets = prefs.enabled &&
+        (prefs.schedule.mode == ScheduleModeDto.FixedTime || prefs.schedule.mode == ScheduleModeDto.Solar)
+    val scheduleClock = rememberMinuteClock(ticking = scheduleSwapsPresets)
+    val shown = if (scheduleSwapsPresets) shownPreset(prefs, scheduleClock) else null
+    val headerPresetLabel = when (shown?.source) {
+        ShownPresetSource.DAY ->
+            stringResource(R.string.home_preset_shown_day, labelFor(prefs, shown.key))
+        ShownPresetSource.BEDTIME ->
+            stringResource(R.string.home_preset_shown_bedtime, labelFor(prefs, shown.key))
+        ShownPresetSource.OWN, null -> activePresetLabel
+    }
 
     val context = LocalContext.current
     val notifPromptPrefs = remember {
@@ -360,7 +402,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = activePresetLabel,
+                        text = headerPresetLabel,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -819,13 +861,7 @@ private fun NightLightRangeCard(
     val bedtime = bedtimeTarget(prefs)?.let { nightLightClampFor(prefs, probes, it) }
     val day = dayFilterTarget(prefs)?.let { nightLightClampFor(prefs, probes, it) }
     if (preset == null && bedtime == null && day == null) return
-    val bedtimeKey = prefs.schedule.bedtimePresetKey.orEmpty()
-    // Qualified: this function's own presetLabel parameter shadows the name.
-    val bedtimeLabel = com.openlumen.presetLabel(
-        key = bedtimeKey,
-        fallback = Presets.byKey(bedtimeKey)?.displayName ?: bedtimeKey,
-        override = prefs.presetNameOverrides[bedtimeKey]
-    )
+    val bedtimeLabel = labelFor(prefs, prefs.schedule.bedtimePresetKey.orEmpty())
     Card(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),

@@ -9,6 +9,8 @@
 
     <string name="home_filter_off">Filter ist aus</string>
     <string name="home_filter_on">Filter ist an</string>
+    <string name="home_preset_shown_day">%1$s für den Tag</string>
+    <string name="home_preset_shown_bedtime">%1$s zur Schlafenszeit</string>
     <string name="home_toggle">Filter umschalten</string>
     <string name="home_intensity">Intensität</string>
     <string name="home_dim">Unter Minimum abdunkeln</string>

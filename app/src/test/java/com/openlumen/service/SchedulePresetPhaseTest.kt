@@ -280,6 +280,19 @@ class SchedulePresetPhaseTest {
         assertThat(shownPresetKey(evening(mode = ScheduleModeDto.AlwaysOn), at(14, 23, 30))).isEqualTo("night")
     }
 
+    // Home's header says why another preset is showing (#32).
+
+    @Test fun `the header learns whether the day or bedtime preset is showing`() {
+        val p = evening(dayFilter = true).let { it.copy(schedule = it.schedule.copy(dayPresetKey = "amber")) }
+
+        assertThat(shownPreset(p, at(14, 21, 0))).isEqualTo(ShownPreset("night", ShownPresetSource.OWN))
+        assertThat(shownPreset(p, at(14, 23, 0))).isEqualTo(ShownPreset("red", ShownPresetSource.BEDTIME))
+        assertThat(shownPreset(p, at(15, 12, 0))).isEqualTo(ShownPreset("amber", ShownPresetSource.DAY))
+        // A day filter set by temperature names no preset, so the header keeps the user's.
+        assertThat(shownPreset(evening(dayFilter = true), at(15, 12, 0)))
+            .isEqualTo(ShownPreset("night", ShownPresetSource.OWN))
+    }
+
     @Test fun `with the light sensor on the day keeps the user's preset name`() {
         // The sensor can bring the user's preset on at noon, and a tile has no
         // reading to tell which of the two is showing.

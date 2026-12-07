@@ -9,6 +9,8 @@
 
     <string name="home_filter_off">フィルターはオフです</string>
     <string name="home_filter_on">フィルターはオンです</string>
+    <string name="home_preset_shown_day">日中は%1$s</string>
+    <string name="home_preset_shown_bedtime">就寝時は%1$s</string>
     <string name="home_toggle">フィルター切替</string>
     <string name="home_intensity">強度</string>
     <string name="home_dim">最低輝度以下に減光</string>

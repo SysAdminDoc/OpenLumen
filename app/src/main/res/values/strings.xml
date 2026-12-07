@@ -10,6 +10,8 @@
 
     <string name="home_filter_off">Filter is off</string>
     <string name="home_filter_on">Filter is on</string>
+    <string name="home_preset_shown_day">%1$s for the day</string>
+    <string name="home_preset_shown_bedtime">%1$s for bedtime</string>
     <string name="home_toggle">Toggle filter</string>
     <string name="home_intensity">Intensity</string>
     <string name="home_dim">Dim below minimum</string>

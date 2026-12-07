@@ -9,6 +9,8 @@
 
     <string name="home_filter_off">El filtro está desactivado</string>
     <string name="home_filter_on">El filtro está activado</string>
+    <string name="home_preset_shown_day">%1$s durante el día</string>
+    <string name="home_preset_shown_bedtime">%1$s para dormir</string>
     <string name="home_toggle">Alternar filtro</string>
     <string name="home_intensity">Intensidad</string>
     <string name="home_dim">Atenuar por debajo del mínimo</string>
