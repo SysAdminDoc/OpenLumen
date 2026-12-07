@@ -1,6 +1,7 @@
 package com.openlumen.prefs
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class ProfilesTest {
@@ -237,5 +238,30 @@ class ProfilesTest {
 
         assertThat(loaded.activePresetKey).isEqualTo("amber")
         assertThat(loaded.savedProfiles.single().lastUsedAtEpochMs).isEqualTo(99L)
+    }
+
+    @Test fun `a backup with every profile slot full still fits the import limit`() {
+        // Backups are written with every default spelled out and indented,
+        // so each profile costs a few kilobytes. A backup or preset pack past
+        // the import limit could be saved but never read back. Same settings
+        // as the store's own encoder.
+        val exportJson = Json {
+            ignoreUnknownKeys = true
+            allowSpecialFloatingPointValues = true
+            encodeDefaults = true
+            prettyPrint = true
+        }
+        var p = Preferences(activePresetKey = "smart_dark", blackPoint = 0.1f, whitePoint = 0.9f)
+        repeat(Preferences.MAX_PROFILES) { i ->
+            val name = "x".repeat(Preferences.MAX_PROFILE_NAME_LENGTH - 2) + "%02d".format(i)
+            p = Profiles.saveCurrentAs(p, name)
+        }
+
+        val backup = exportJson.encodeToString(Preferences.serializer(), p).toByteArray(Charsets.UTF_8)
+        val pack = exportJson.encodeToString(PresetPack.serializer(), PresetPack.from(p)).toByteArray(Charsets.UTF_8)
+
+        assertThat(p.savedProfiles).hasSize(Preferences.MAX_PROFILES)
+        assertThat(readImportBytes(backup.inputStream())).isEqualTo(backup)
+        assertThat(readImportBytes(pack.inputStream())).isEqualTo(pack)
     }
 }

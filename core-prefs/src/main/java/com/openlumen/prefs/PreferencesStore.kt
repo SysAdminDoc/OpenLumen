@@ -29,7 +29,10 @@ import kotlinx.serialization.json.intOrNull
 // cannot declare its own delegate for this name.
 internal val Context.dataStore by preferencesDataStore(name = "openlumen-prefs")
 
-internal const val MAX_IMPORT_FILE_BYTES = 64 * 1024
+// A backup with all 32 profile slots full is about 90 KB of indented JSON,
+// so 64 KB refused files the app wrote itself. 256 KB keeps a bound on a
+// picked file with room to spare.
+internal const val MAX_IMPORT_FILE_BYTES = 256 * 1024
 internal const val MAX_RECOVERY_CHARS = MAX_IMPORT_FILE_BYTES
 
 internal fun boundedRecoveryText(raw: String): String = raw.take(MAX_RECOVERY_CHARS)
