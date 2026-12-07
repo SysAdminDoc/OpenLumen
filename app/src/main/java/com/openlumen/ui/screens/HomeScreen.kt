@@ -624,19 +624,23 @@ fun HomeScreen(
                 // Blue-channel suppression indicator (C61). Physical measurement
                 // of the output; not a health metric — see
                 // `docs/health-evidence.md`.
-                val blueSuppressionPct = (MatrixPreview.blueSuppression(prefs) * 100f).toInt()
-                Text(
-                    stringResource(R.string.home_blue_suppression, blueSuppressionPct),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                val luminanceReductionPct =
-                    (MatrixPreview.perceivedLuminanceReduction(prefs) * 100f).toInt()
-                Text(
-                    stringResource(R.string.home_luminance_reduction, luminanceReductionPct),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                // Both lines measure white, which Smart Dark turns black while
+                // keeping blue, so they'd misdescribe it (#34).
+                if (MatrixPreview.readoutsApply(prefs)) {
+                    val blueSuppressionPct = (MatrixPreview.blueSuppression(prefs) * 100f).toInt()
+                    Text(
+                        stringResource(R.string.home_blue_suppression, blueSuppressionPct),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val luminanceReductionPct =
+                        (MatrixPreview.perceivedLuminanceReduction(prefs) * 100f).toInt()
+                    Text(
+                        stringResource(R.string.home_luminance_reduction, luminanceReductionPct),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 Spacer(Modifier.height(8.dp))
                 // The whole row is the switch, as on the Night card, so

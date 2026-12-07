@@ -89,6 +89,27 @@ object MatrixPreview {
         return (1f - luminance).coerceIn(0f, 1f)
     }
 
+    /**
+     * Whether the blue and brightness readouts describe this output. Both
+     * measure what white turns into, which is how much a tint takes away. A
+     * matrix with an offset of its own (Smart Dark, #34) flips light and dark
+     * instead: white turns black while blue stays blue, so the two would read
+     * "100% less blue" for a preset that keeps every color. Home leaves the
+     * lines out then. The black and white points add an offset too, but white
+     * still reads as white through them, so they don't count here.
+     */
+    fun readoutsApply(p: Preferences): Boolean = !matrixFor(p).hasMatrixOffset
+
+    /**
+     * A swatch for a preset or profile: what white shows as. For a tint the
+     * scalar r/g/b are that answer, and they stay the swatch. A matrix with an
+     * offset of its own sends white somewhere the scalars can't say (Smart
+     * Dark keeps them at 1 for the drivers that can't multiply, and sends
+     * white to black), so it goes through the whole transform.
+     */
+    fun swatchRgb(matrix: LumenMatrix): FloatArray =
+        if (matrix.hasMatrixOffset) transformedWhiteRgb(matrix) else floatArrayOf(matrix.r, matrix.g, matrix.b)
+
     private fun transformedWhiteRgb(matrix: LumenMatrix): FloatArray {
         // The black and white points come last on screen (#34), so they come
         // last here too. At their defaults this hands the array back as is.

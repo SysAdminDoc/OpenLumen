@@ -69,6 +69,7 @@ import com.openlumen.engine.EngineCapability
 import com.openlumen.engine.unsupportedBy
 import com.openlumen.engine.Presets
 import com.openlumen.engine.LumenMatrix
+import com.openlumen.diagnostics.MatrixPreview
 import com.openlumen.engine.engines.SecureSettingsEngine
 import com.openlumen.prefs.effectiveMatrix
 import com.openlumen.service.driverTargets
@@ -365,7 +366,7 @@ private fun PresetListPane(
                         modifier = Modifier
                             .size(28.dp)
                             .background(
-                                color = swatchOf(entry.matrix.r, entry.matrix.g, entry.matrix.b),
+                                color = swatchOf(entry.matrix),
                                 shape = RoundedCornerShape(6.dp)
                             )
                     )
@@ -466,7 +467,7 @@ private fun PresetListPane(
                             modifier = Modifier
                                 .size(28.dp)
                                 .background(
-                                    color = swatchOf(matrix.r, matrix.g, matrix.b),
+                                    color = swatchOf(matrix),
                                     shape = RoundedCornerShape(6.dp)
                                 )
                         )
@@ -519,7 +520,7 @@ private fun PresetDetailPane(
                     .fillMaxWidth()
                     .height(120.dp)
                     .background(
-                        color = swatchOf(m.r, m.g, m.b),
+                        color = swatchOf(m),
                         shape = RoundedCornerShape(12.dp)
                     )
             )
@@ -713,7 +714,7 @@ private fun ProfileDetailPane(profile: NamedProfile) {
                     .fillMaxWidth()
                     .height(120.dp)
                     .background(
-                        color = swatchOf(matrix.r, matrix.g, matrix.b),
+                        color = swatchOf(matrix),
                         shape = RoundedCornerShape(12.dp)
                     )
             )
@@ -882,5 +883,7 @@ private fun PresetDetailEmpty() {
     }
 }
 
-private fun swatchOf(r: Float, g: Float, b: Float): Color =
-    Color(red = r.coerceIn(0f, 1f), green = g.coerceIn(0f, 1f), blue = b.coerceIn(0f, 1f), alpha = 1f)
+private fun swatchOf(matrix: LumenMatrix): Color {
+    val (r, g, b) = MatrixPreview.swatchRgb(matrix)
+    return Color(red = r.coerceIn(0f, 1f), green = g.coerceIn(0f, 1f), blue = b.coerceIn(0f, 1f), alpha = 1f)
+}
