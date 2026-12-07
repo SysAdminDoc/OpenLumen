@@ -130,4 +130,37 @@ class AutomationReceiverTest {
         assertThat(AutomationToken.matches("", "")).isFalse()
         assertThat(AutomationToken.matches(token, "")).isFalse()
     }
+
+    @Test fun `the black and white point commands are gated like set dim`() {
+        // #34. A stretched picture is as hard to read as a dark one, so these
+        // get the full gate, and only turn-off stays open.
+        val levels = listOf(LumenService.ACTION_SET_BLACK_POINT, LumenService.ACTION_SET_WHITE_POINT)
+        assertThat(AutomationReceiver.supportedActions).containsAtLeastElementsIn(levels)
+        for (action in levels) {
+            assertThat(
+                AutomationReceiver.authorize(
+                    action = action,
+                    presentedToken = null,
+                    automationEnabled = true,
+                    storedToken = token
+                )
+            ).isEqualTo(AutomationReceiver.Decision.MissingToken)
+            assertThat(
+                AutomationReceiver.authorize(
+                    action = action,
+                    presentedToken = token,
+                    automationEnabled = false,
+                    storedToken = token
+                )
+            ).isEqualTo(AutomationReceiver.Decision.DisabledByUser)
+            assertThat(
+                AutomationReceiver.authorize(
+                    action = action,
+                    presentedToken = token,
+                    automationEnabled = true,
+                    storedToken = token
+                )
+            ).isEqualTo(AutomationReceiver.Decision.Allowed)
+        }
+    }
 }

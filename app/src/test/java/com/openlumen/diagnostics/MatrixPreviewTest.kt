@@ -148,4 +148,17 @@ class MatrixPreviewTest {
         assertThat(MatrixPreview.blueSuppression(prefs)).isWithin(0.0001f).of(0f)
         assertThat(MatrixPreview.perceivedLuminanceReduction(prefs)).isWithin(0.0001f).of(0f)
     }
+
+    @Test fun `the readouts see the black and white points the screen gets`() {
+        // #34. Night's white is (1, 0.78, 0.55). A white point of 0.78 lifts
+        // the blue to 0.55 / 0.78, and a black point of 0.1 under a white
+        // point of 1 takes it to (0.55 - 0.1) / 0.9 = 0.5.
+        val lifted = Preferences(activePresetKey = "night", whitePoint = 0.78f)
+        val lowered = Preferences(activePresetKey = "night", blackPoint = 0.1f)
+
+        assertThat(MatrixPreview.blueSuppression(lifted)).isWithin(0.0001f).of(1f - 0.55f / 0.78f)
+        assertThat(MatrixPreview.blueSuppression(lowered)).isWithin(0.0001f).of(0.5f)
+        assertThat(MatrixPreview.blueSuppression(Preferences(activePresetKey = "night")))
+            .isWithin(0.0001f).of(0.45f)
+    }
 }

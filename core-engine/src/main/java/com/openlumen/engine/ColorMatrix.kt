@@ -87,10 +87,25 @@ data class LumenMatrix(
      * [withGrayscale] leaves this at zero for those and the mode alone
      * renders them.
      */
-    val desaturation: Float = 0f
+    val desaturation: Float = 0f,
+    /**
+     * Black and white points (#34), the last stage of the transform. Each
+     * output channel `v` becomes `(v - blackPoint) / (whitePoint - blackPoint)`,
+     * so anything at or under the black point shows as black, anything at or
+     * over the white point shows as white, and the range between is
+     * stretched across the screen. Read through [safeLevels], so a pair out
+     * of range renders as the nearest safe one. It is an offset plus a gain
+     * past one, which only the compositor can take, so it reports
+     * [EngineCapability.OFFSET] and the scalar projections leave it out.
+     */
+    val blackPoint: Float = 0f,
+    val whitePoint: Float = 1f
 ) {
     /** Scale factor [0,1] for a final brightness reduction beyond panel minimum. */
     val effectiveDim: Float get() = dim.finiteIn(0f, 0.95f, default = 0f)
+
+    /** True when the black or white point moves anything (#34). */
+    val hasLevels: Boolean get() = levelsOrNull() != null
 
     /**
      * True when the colour matrix carries no cross-channel terms, so a scalar
@@ -184,18 +199,55 @@ data class LumenMatrix(
         )
     }
 
-    /** 4x4 column-major matrix for SurfaceFlinger. */
+    /**
+     * 4x4 column-major matrix for SurfaceFlinger. Column `j` holds what input
+     * channel `j` contributes to each output, and the fourth column is the
+     * per-channel offset, which is why the bias sits in slots 12 to 14.
+     *
+     * The black and white points are applied last (#34): every output is
+     * `(v - black) * gain` with `gain = 1 / (white - black)`, so all nine
+     * coefficients are scaled by the gain and the offset becomes
+     * `(bias - black) * gain`. At the defaults the stage is skipped rather than
+     * multiplied by one, so the floats sent are the ones sent before it existed.
+     */
     fun toSurfaceFlinger16(): FloatArray {
         val m = surfaceRgbMatrix()
+        val offset = floatArrayOf(
+            biasR.finiteIn(-1f, 1f, default = 0f),
+            biasG.finiteIn(-1f, 1f, default = 0f),
+            biasB.finiteIn(-1f, 1f, default = 0f)
+        )
+        levelsOrNull()?.let { (black, gain) ->
+            for (i in m.indices) m[i] *= gain
+            for (i in offset.indices) offset[i] = (offset[i] - black) * gain
+        }
         return floatArrayOf(
             m[0], m[3], m[6], 0f,
             m[1], m[4], m[7], 0f,
             m[2], m[5], m[8], 0f,
-            biasR.finiteIn(-1f, 1f, default = 0f),
-            biasG.finiteIn(-1f, 1f, default = 0f),
-            biasB.finiteIn(-1f, 1f, default = 0f),
+            offset[0],
+            offset[1],
+            offset[2],
             1f
         )
+    }
+
+    /**
+     * [rgb], a colour as the stages before levels left it, through the black
+     * and white points and clamped to what a panel can show. For readouts that
+     * describe a transformed colour rather than send the matrix. Returns [rgb]
+     * itself at the defaults.
+     */
+    fun applyLevels(rgb: FloatArray): FloatArray {
+        val (black, gain) = levelsOrNull() ?: return rgb
+        return FloatArray(rgb.size) { i -> ((rgb[i] - black) * gain).coerceIn(0f, 1f) }
+    }
+
+    /** The black point and the gain of the levels stage, or null when there is no stage. */
+    private fun levelsOrNull(): Pair<Float, Float>? {
+        val (black, white) = safeLevels(blackPoint, whitePoint)
+        if (black == 0f && white == 1f) return null
+        return black to 1f / (white - black)
     }
 
     /** ARGB color for the rootless overlay fallback. */
@@ -255,7 +307,9 @@ data class LumenMatrix(
             matrixBr = lerpF(fromMatrix[6], toMatrix[6], u),
             matrixBg = lerpF(fromMatrix[7], toMatrix[7], u),
             matrixBb = lerpF(fromMatrix[8], toMatrix[8], u),
-            desaturation = lerpF(desaturation, target.desaturation, u)
+            desaturation = lerpF(desaturation, target.desaturation, u),
+            blackPoint = lerpF(blackPoint, target.blackPoint, u),
+            whitePoint = lerpF(whitePoint, target.whitePoint, u)
         )
     }
 

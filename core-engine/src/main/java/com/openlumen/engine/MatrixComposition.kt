@@ -23,6 +23,41 @@ const val LUMA_R: Float = 0.2126f
 const val LUMA_G: Float = 0.7152f
 const val LUMA_B: Float = 0.0722f
 
+/** The highest black point (#34), so at least half the range is left to stretch. */
+const val BLACK_POINT_MAX: Float = 0.5f
+
+/** The closest the white point gets to the black point: a gain of at most 100x. */
+const val LEVELS_MIN_GAP: Float = 0.01f
+
+/**
+ * A black and white point pair made safe to render (#34). A value that is not
+ * a number falls back to its default, the black point stays in 0..0.5 and the
+ * white point stays between black + 0.01 and 1, so the pair never inverts and
+ * the stretch never passes 100x. Black wins a conflict: raising it past the
+ * white point carries the white point up with it.
+ *
+ * Every way in goes through this, the stored preferences, a saved profile,
+ * the Home sliders and the automation commands, so none of them can reach a
+ * pair the others would refuse.
+ */
+fun safeLevels(blackPoint: Float, whitePoint: Float): Pair<Float, Float> {
+    val black = if (blackPoint.isFinite()) blackPoint.coerceIn(0f, BLACK_POINT_MAX) else 0f
+    val white = if (whitePoint.isFinite()) whitePoint.coerceIn(black + LEVELS_MIN_GAP, 1f) else 1f
+    return black to white
+}
+
+/**
+ * This matrix with its black and white points set (#34). They are always the
+ * last stage, whatever order the other stages were composed in, because
+ * [LumenMatrix.toSurfaceFlinger16] applies them to the finished transform.
+ * The defaults return this matrix unchanged.
+ */
+fun LumenMatrix.withLevels(blackPoint: Float, whitePoint: Float): LumenMatrix {
+    val (black, white) = safeLevels(blackPoint, whitePoint)
+    if (black == this.blackPoint && white == this.whitePoint) return this
+    return copy(blackPoint = black, whitePoint = white)
+}
+
 /**
  * Take the picture to gray first and then apply this matrix to it (#32).
  *

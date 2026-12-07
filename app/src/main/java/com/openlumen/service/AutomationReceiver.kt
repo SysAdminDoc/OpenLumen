@@ -363,7 +363,9 @@ class AutomationReceiver : BroadcastReceiver() {
             LumenService.ACTION_SET_PRESET,
             LumenService.ACTION_RESTORE_PREVIOUS,
             LumenService.ACTION_SET_INTENSITY,
-            LumenService.ACTION_SET_DIM
+            LumenService.ACTION_SET_DIM,
+            LumenService.ACTION_SET_BLACK_POINT,
+            LumenService.ACTION_SET_WHITE_POINT
         )
 
         val lastForwardedMs = ConcurrentHashMap<String, Long>()

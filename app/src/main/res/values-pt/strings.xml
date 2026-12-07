@@ -21,6 +21,18 @@
     <string name="home_percent_state">%1$d porcento</string>
     <string name="home_contrast_value">%1$.2f×</string>
     <string name="home_contrast_state">%1$.2f vezes</string>
+    <string name="home_levels_title">Níveis</string>
+    <string name="home_levels_subtitle">O ponto preto define qual cinza aparece como preto. O ponto branco define qual cinza aparece como branco total. Aplicado depois do contraste.</string>
+    <string name="home_levels_reset">Redefinir</string>
+    <string name="home_levels_reset_done">Níveis redefinidos</string>
+    <string name="home_levels_unsupported">O driver em uso não consegue mover o ponto preto nem o branco, então os níveis ficam sem efeito. SurfaceFlinger consegue mostrar.</string>
+    <string name="home_black_point">Ponto preto</string>
+    <string name="home_white_point">Ponto branco</string>
+    <string name="home_black_point_decrease">Baixar o ponto preto em um porcento</string>
+    <string name="home_black_point_increase">Subir o ponto preto em um porcento</string>
+    <string name="home_white_point_decrease">Baixar o ponto branco em um porcento</string>
+    <string name="home_white_point_increase">Subir o ponto branco em um porcento</string>
+    <string name="home_levels_fine_hint" formatted="false">Ajuste fino: ±1%</string>
     <string name="home_blue_suppression">Canal azul reduzido em %1$d%%</string>
     <string name="home_luminance_reduction">Brilho percebido reduzido em %1$d%%</string>
     <string name="home_amoled_clamp_title">Preto absoluto AMOLED</string>

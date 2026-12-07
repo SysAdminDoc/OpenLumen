@@ -22,6 +22,18 @@
     <string name="home_percent_state">%1$d percent</string>
     <string name="home_contrast_value">%1$.2f×</string>
     <string name="home_contrast_state">%1$.2f times</string>
+    <string name="home_levels_title">Levels</string>
+    <string name="home_levels_subtitle">Black point sets which gray shows as black. White point sets which gray shows as full white. Applied after contrast.</string>
+    <string name="home_levels_reset">Reset</string>
+    <string name="home_levels_reset_done">Levels reset</string>
+    <string name="home_levels_unsupported">The driver in use can\'t move the black or white point, so levels have no effect. SurfaceFlinger can show them.</string>
+    <string name="home_black_point">Black point</string>
+    <string name="home_white_point">White point</string>
+    <string name="home_black_point_decrease">Lower the black point by one percent</string>
+    <string name="home_black_point_increase">Raise the black point by one percent</string>
+    <string name="home_white_point_decrease">Lower the white point by one percent</string>
+    <string name="home_white_point_increase">Raise the white point by one percent</string>
+    <string name="home_levels_fine_hint" formatted="false">Fine adjust: ±1%</string>
     <string name="home_blue_suppression">Blue channel reduced by %1$d%%</string>
     <string name="home_luminance_reduction">Perceived brightness reduced by %1$d%%</string>
     <string name="home_amoled_clamp_title">AMOLED true-black</string>

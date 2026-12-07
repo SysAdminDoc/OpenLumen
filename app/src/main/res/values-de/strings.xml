@@ -21,6 +21,18 @@
     <string name="home_percent_state">%1$d Prozent</string>
     <string name="home_contrast_value">%1$.2f×</string>
     <string name="home_contrast_state">%1$.2f-fach</string>
+    <string name="home_levels_title">Tonwerte</string>
+    <string name="home_levels_subtitle">Der Schwarzpunkt legt fest, welches Grau als Schwarz erscheint. Der Weißpunkt legt fest, welches Grau als volles Weiß erscheint. Wird nach dem Kontrast angewendet.</string>
+    <string name="home_levels_reset">Zurücksetzen</string>
+    <string name="home_levels_reset_done">Tonwerte zurückgesetzt</string>
+    <string name="home_levels_unsupported">Der aktive Treiber kann Schwarz- und Weißpunkt nicht verschieben, deshalb haben die Tonwerte keine Wirkung. SurfaceFlinger kann sie darstellen.</string>
+    <string name="home_black_point">Schwarzpunkt</string>
+    <string name="home_white_point">Weißpunkt</string>
+    <string name="home_black_point_decrease">Schwarzpunkt um ein Prozent senken</string>
+    <string name="home_black_point_increase">Schwarzpunkt um ein Prozent anheben</string>
+    <string name="home_white_point_decrease">Weißpunkt um ein Prozent senken</string>
+    <string name="home_white_point_increase">Weißpunkt um ein Prozent anheben</string>
+    <string name="home_levels_fine_hint" formatted="false">Feineinstellung: ±1%</string>
     <string name="home_blue_suppression">Blaukanal um %1$d%% reduziert</string>
     <string name="home_luminance_reduction">Wahrgenommene Helligkeit um %1$d%% reduziert</string>
     <string name="home_amoled_clamp_title">AMOLED Tiefschwarz</string>

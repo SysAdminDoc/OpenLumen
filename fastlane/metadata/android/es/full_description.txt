@@ -14,6 +14,7 @@ Funciones:
 * Presets: Night, Amber, Red, Salmon, Sepia, Grayscale, Deep Sleep, PWM Comfort y tres ajustes de vision cromatica
 * Selector RGB personalizado con gamma por canal
 * Controles de intensidad, atenuacion, contraste y temperatura de color
+* Punto negro y punto blanco, aplicados despues del contraste (solo con el controlador SurfaceFlinger)
 * Horarios fijos y solares (atardecer/amanecer, algoritmo NOAA) con desfases configurables
 * Activacion por sensor de luz ambiental
 * Tile de Ajustes rapidos, widgets, notificacion de servicio y acciones de automatizacion locales

@@ -14,6 +14,7 @@ Recursos:
 * Predefinidos: Night, Amber, Red, Salmon, Sepia, Grayscale, Deep Sleep, PWM Comfort e tres ajustes de visao de cores
 * Seletor RGB personalizado com gama por canal
 * Controles de intensidade, escurecimento, contraste e temperatura de cor
+* Ponto preto e ponto branco, aplicados depois do contraste (somente com o driver SurfaceFlinger)
 * Agendas fixas e solares (por do sol/nascer do sol, algoritmo NOAA) com deslocamentos configuraveis
 * Ativacao por sensor de luz ambiente
 * Tile de Configuracoes rapidas, widgets, notificacao do servico e acoes locais de automacao

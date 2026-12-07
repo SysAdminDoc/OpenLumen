@@ -21,6 +21,18 @@
     <string name="home_percent_state">%1$d por ciento</string>
     <string name="home_contrast_value">%1$.2f×</string>
     <string name="home_contrast_state">%1$.2f veces</string>
+    <string name="home_levels_title">Niveles</string>
+    <string name="home_levels_subtitle">El punto negro fija qué gris se ve como negro. El punto blanco fija qué gris se ve como blanco pleno. Se aplica después del contraste.</string>
+    <string name="home_levels_reset">Restablecer</string>
+    <string name="home_levels_reset_done">Niveles restablecidos</string>
+    <string name="home_levels_unsupported">El controlador en uso no puede mover el punto negro ni el blanco, así que los niveles no tienen efecto. SurfaceFlinger sí puede mostrarlos.</string>
+    <string name="home_black_point">Punto negro</string>
+    <string name="home_white_point">Punto blanco</string>
+    <string name="home_black_point_decrease">Bajar el punto negro en uno por ciento</string>
+    <string name="home_black_point_increase">Subir el punto negro en uno por ciento</string>
+    <string name="home_white_point_decrease">Bajar el punto blanco en uno por ciento</string>
+    <string name="home_white_point_increase">Subir el punto blanco en uno por ciento</string>
+    <string name="home_levels_fine_hint" formatted="false">Ajuste fino: ±1%</string>
     <string name="home_blue_suppression">Canal azul reducido en %1$d%%</string>
     <string name="home_luminance_reduction">Brillo percibido reducido en %1$d%%</string>
     <string name="home_amoled_clamp_title">Negro puro AMOLED</string>

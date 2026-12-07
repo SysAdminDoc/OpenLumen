@@ -14,6 +14,7 @@ Funktionen:
 * Vorlagen: Night, Amber, Red, Salmon, Sepia, Grayscale, Deep Sleep, PWM Comfort und drei Farbseh-Anpassungen
 * Benutzerdefinierter RGB-Waehler mit Gamma pro Kanal
 * Regler fuer Intensitaet, Abdunklung, Kontrast und Farbtemperatur
+* Schwarzpunkt und Weisspunkt, nach dem Kontrast angewendet (nur mit dem SurfaceFlinger-Treiber)
 * Feste und solare Zeitplaene (Sonnenuntergang/Sonnenaufgang, NOAA-Algorithmus) mit konfigurierbaren Versatzwerten
 * Aktivierung ueber Umgebungslichtsensor
 * Schnelleinstellungen-Kachel, Widgets, Dienstbenachrichtigung und lokale Automationsaktionen

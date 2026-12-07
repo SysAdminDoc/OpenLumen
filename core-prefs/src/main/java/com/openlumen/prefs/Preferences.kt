@@ -25,7 +25,9 @@ data class ProfileSnapshot(
     val transitionDurationMs: Long,
     val contrast: Float = 1.0f,
     val amoledBlackClamp: Boolean = false,
-    val grayscale: Boolean = false
+    val grayscale: Boolean = false,
+    val blackPoint: Float = 0f,
+    val whitePoint: Float = 1f
 )
 
 @Serializable
@@ -89,7 +91,10 @@ data class MatrixDto(
      */
     val daltonizer: String? = null,
     /** [com.openlumen.engine.LumenMatrix.desaturation]; zero for every stored preset. */
-    val desaturation: Float = 0f
+    val desaturation: Float = 0f,
+    /** [com.openlumen.engine.LumenMatrix.blackPoint], so the direct-boot mirror keeps levels. */
+    val blackPoint: Float = 0f,
+    val whitePoint: Float = 1f
 )
 
 @Serializable
@@ -258,6 +263,17 @@ data class Preferences(
      * the picture and ignore it.
      */
     val grayscale: Boolean = false,
+    /**
+     * Black and white points (#34), the last stage after contrast and
+     * everything else. Input at or under [blackPoint] shows as black, input
+     * at or over [whitePoint] as white, and the range between is stretched
+     * across the screen. Kept to 0..0.5 and black + 0.01..1 by
+     * [com.openlumen.engine.safeLevels] on every read and write. Only the
+     * SurfaceFlinger driver can show it; the others leave it out and the
+     * Home screen says so.
+     */
+    val blackPoint: Float = 0f,
+    val whitePoint: Float = 1f,
     /**
      * Previous named-preset key, tracked across user-driven preset changes so
      * the "Undo last preset change" action and the in-app

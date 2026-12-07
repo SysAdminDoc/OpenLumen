@@ -33,6 +33,7 @@ Auto mode selects a root engine by default when root is detected, preferring `Su
 - **A rejected transaction.** The colour matrix is `code 1015`, unchanged from Android 10 through 16. Earlier releases claimed the code drifted and probed 1023, 1030 and 1036 as well. None of those was ever a colour-matrix code, and 1023 is the colour mode. What can actually go wrong is the backdoor refusing the call, which needs `HARDWARE_TEST` or uid root. `service call` exits 0 whatever happens, so the probe reads the reply parcel. `Parcel(Error:` means rejected, and `Parcel(NULL)` is the empty reply an accepted call produces.
 - **`service call` blocked by Magisk module.** Some hide-detection modules drop SurfaceFlinger transactions. You'll see "not found" or exit code != 0 in `adb logcat -s OpenLumen/Su`.
 - **Display thread livelock.** Very rare. If it happens, the screen freezes mid-apply and only a hard reboot recovers.
+- **Levels set too hard.** The black and white points on Home stretch the picture, and a high black point with a low white point can hide text that sits between them. They're part of the same colour matrix as the tint, so every recovery step below clears them with it. In the app, the Reset button next to Levels puts both back. From a script, `SET_WHITE_POINT 1.0` and `SET_BLACK_POINT 0.0` do the same (see [automation.md](automation.md)). The stored values can't go past a black point of 0.5, a white point under 0.01, or a white point less than 0.01 above the black point, so the stretch never passes 100x.
 
 ### KCAL
 

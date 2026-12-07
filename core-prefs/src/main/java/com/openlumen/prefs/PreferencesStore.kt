@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.openlumen.engine.safeLevels
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStreamWriter
@@ -371,6 +372,8 @@ class PreferencesStore(
         presetNameOverrides = sanitizePresetNameOverrides(p.presetNameOverrides),
         transitionDurationMs = p.transitionDurationMs.coerceIn(0L, Preferences.TRANSITION_MAX_MS),
         contrast = p.contrast.finiteIn(Preferences.CONTRAST_MIN, Preferences.CONTRAST_MAX, default = 1.0f),
+        blackPoint = safeLevels(p.blackPoint, p.whitePoint).first,
+        whitePoint = safeLevels(p.blackPoint, p.whitePoint).second,
         savedProfiles = sanitizeProfiles(p.savedProfiles),
         automationToken = AutomationToken.sanitize(p.automationToken),
         // One entry per row the driver can hold. A hand-edited or corrupt blob
@@ -453,7 +456,9 @@ class PreferencesStore(
         matrixGb = m.matrixGb.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
         matrixBr = m.matrixBr.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
         matrixBg = m.matrixBg.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
-        matrixBb = m.matrixBb.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 1f)
+        matrixBb = m.matrixBb.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 1f),
+        blackPoint = safeLevels(m.blackPoint, m.whitePoint).first,
+        whitePoint = safeLevels(m.blackPoint, m.whitePoint).second
     )
 
     private fun sanitizeSchedule(s: ScheduleDto): ScheduleDto =
@@ -517,7 +522,9 @@ class PreferencesStore(
         lightSensorLuxThreshold = s.lightSensorLuxThreshold.finiteIn(0f, 200f, default = 2f),
         favoritePresetKeys = PresetKeySanitizer.favorites(s.favoritePresetKeys, knownPresetKeys),
         transitionDurationMs = s.transitionDurationMs.coerceIn(0L, Preferences.TRANSITION_MAX_MS),
-        contrast = s.contrast.finiteIn(Preferences.CONTRAST_MIN, Preferences.CONTRAST_MAX, default = 1.0f)
+        contrast = s.contrast.finiteIn(Preferences.CONTRAST_MIN, Preferences.CONTRAST_MAX, default = 1.0f),
+        blackPoint = safeLevels(s.blackPoint, s.whitePoint).first,
+        whitePoint = safeLevels(s.blackPoint, s.whitePoint).second
     )
 
     private fun sanitizePresetUsage(usage: Map<String, Long>): Map<String, Long> =

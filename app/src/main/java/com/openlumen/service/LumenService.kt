@@ -33,7 +33,9 @@ import com.openlumen.prefs.DirectBootStateStore
 import com.openlumen.prefs.Preferences
 import com.openlumen.prefs.PreferencesStore
 import com.openlumen.prefs.toggledFilterEnabled
+import com.openlumen.prefs.withBlackPoint
 import com.openlumen.prefs.withFilterEnabled
+import com.openlumen.prefs.withWhitePoint
 import com.openlumen.schedule.AmbientLightGate
 import com.openlumen.schedule.LightSensorAdapter
 import com.openlumen.schedule.ScheduleMode
@@ -415,6 +417,23 @@ class LumenService : LifecycleService() {
                 val v = intent.getFloatExtra(EXTRA_VALUE, Float.NaN)
                 if (v.isFinite()) {
                     prefs.update { it.copy(dim = v.coerceIn(0f, 0.95f)) }
+                }
+            }
+            // #34. Same shape as dim: NaN is ignored, everything else lands on
+            // the nearest safe pair, so a script cannot push the stretch past
+            // 100x or invert the two points.
+            ACTION_SET_BLACK_POINT -> lifecycleScope.launch {
+                if (!isUserUnlocked()) return@launch
+                val v = intent.getFloatExtra(EXTRA_VALUE, Float.NaN)
+                if (v.isFinite()) {
+                    prefs.update { it.withBlackPoint(v) }
+                }
+            }
+            ACTION_SET_WHITE_POINT -> lifecycleScope.launch {
+                if (!isUserUnlocked()) return@launch
+                val v = intent.getFloatExtra(EXTRA_VALUE, Float.NaN)
+                if (v.isFinite()) {
+                    prefs.update { it.withWhitePoint(v) }
                 }
             }
         }
@@ -1088,6 +1107,8 @@ class LumenService : LifecycleService() {
         const val ACTION_RESTORE_PREVIOUS = "com.openlumen.action.RESTORE_PREVIOUS"
         const val ACTION_SET_INTENSITY = "com.openlumen.action.SET_INTENSITY"
         const val ACTION_SET_DIM = "com.openlumen.action.SET_DIM"
+        const val ACTION_SET_BLACK_POINT = "com.openlumen.action.SET_BLACK_POINT"
+        const val ACTION_SET_WHITE_POINT = "com.openlumen.action.SET_WHITE_POINT"
         const val ACTION_DIRECT_BOOT_RESTORE = "com.openlumen.action.DIRECT_BOOT_RESTORE"
 
         /**

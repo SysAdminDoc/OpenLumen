@@ -128,6 +128,32 @@ adb shell am broadcast \
 
 `VALUE` is a float in `0.0..0.95`. Same clamping rules as intensity.
 
+### Set black point
+
+```bash
+adb shell am broadcast \
+  -a com.openlumen.action.SET_BLACK_POINT \
+  --ef com.openlumen.extra.VALUE 0.10 \
+  --es com.openlumen.extra.TOKEN $OPENLUMEN_TOKEN \
+  -n com.openlumen/.service.AutomationReceiver
+```
+
+`VALUE` is a float in `0.0..0.5`. Anything darker than it shows as black. Out of range values are clamped and `NaN` is rejected. If the new black point would sit at or above the white point, the white point moves up to 0.01 above it.
+
+### Set white point
+
+```bash
+adb shell am broadcast \
+  -a com.openlumen.action.SET_WHITE_POINT \
+  --ef com.openlumen.extra.VALUE 0.02 \
+  --es com.openlumen.extra.TOKEN $OPENLUMEN_TOKEN \
+  -n com.openlumen/.service.AutomationReceiver
+```
+
+`VALUE` is a float in `0.01..1.0`. Anything brighter than it shows as full white, so `0.02` stretches the darkest 2% of the range over the whole screen. It's always kept at least 0.01 above the black point, and `1.0` puts it back. Out of range values are clamped and `NaN` is rejected.
+
+The two points only show on the SurfaceFlinger driver. On the other drivers the commands still store the values, and they take effect if you switch to SurfaceFlinger. If a pair leaves the screen hard to read, `SET_WHITE_POINT 1.0` and `SET_BLACK_POINT 0.0` undo it, and `TURN_OFF` (no token needed) clears the whole filter.
+
 ## Tasker recipes
 
 Tasker exposes "Send Intent" with these fields:
@@ -136,7 +162,7 @@ Tasker exposes "Send Intent" with these fields:
 - **Target**: `Broadcast Receiver`
 - **Package**: `com.openlumen`
 - **Class**: `com.openlumen.service.AutomationReceiver`
-- **Extras**: `com.openlumen.extra.TOKEN` on every action except TURN_OFF, plus the key/value pairs for SET_PRESET, SET_INTENSITY, SET_DIM
+- **Extras**: `com.openlumen.extra.TOKEN` on every action except TURN_OFF, plus the key/value pairs for SET_PRESET, SET_INTENSITY, SET_DIM, SET_BLACK_POINT, SET_WHITE_POINT
 
 Store the token in a Tasker variable such as `%OLTOKEN` so you only have to change it in one place after a regenerate.
 

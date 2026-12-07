@@ -23,6 +23,7 @@ import com.openlumen.prefs.PresetSortOrder
 import com.openlumen.prefs.ScheduleModeDto
 import com.openlumen.prefs.touchPreset
 import com.openlumen.prefs.withFilterEnabled
+import com.openlumen.prefs.withLevels
 import com.openlumen.schedule.LightSensorAdapter
 import com.openlumen.schedule.isValidSolarLocation
 import com.openlumen.service.EngineController
@@ -269,6 +270,10 @@ class OpenLumenViewModel @Inject constructor(
                 )
             )
         }
+    }
+
+    override fun setLevels(blackPoint: Float, whitePoint: Float) = viewModelScope.launch {
+        prefs.update { it.withLevels(blackPoint, whitePoint) }
     }
 
     override fun setCustomRgb(r: Float, g: Float, b: Float) = viewModelScope.launch {

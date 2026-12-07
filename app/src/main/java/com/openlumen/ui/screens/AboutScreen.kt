@@ -980,6 +980,8 @@ private fun describeDiff(
     diff(R.string.diff_intensity, String.format(Locale.ROOT, "%.2f", current.presetIntensity), String.format(Locale.ROOT, "%.2f", next.presetIntensity))
     diff(R.string.diff_dim, String.format(Locale.ROOT, "%.2f", current.dim), String.format(Locale.ROOT, "%.2f", next.dim))
     diff(R.string.diff_contrast, String.format(Locale.ROOT, "%.2f", current.contrast), String.format(Locale.ROOT, "%.2f", next.contrast))
+    diff(R.string.home_black_point, String.format(Locale.ROOT, "%.2f", current.blackPoint), String.format(Locale.ROOT, "%.2f", next.blackPoint))
+    diff(R.string.home_white_point, String.format(Locale.ROOT, "%.2f", current.whitePoint), String.format(Locale.ROOT, "%.2f", next.whitePoint))
     diff(
         R.string.diff_amoled_clamp,
         enabledLabel(context, current.amoledBlackClamp),

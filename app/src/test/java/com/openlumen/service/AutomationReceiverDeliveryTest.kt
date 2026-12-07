@@ -200,4 +200,40 @@ class AutomationReceiverDeliveryTest {
         assertThat(started!!.getStringExtra(LumenService.EXTRA_PRESET_KEY)).isEqualTo("night")
         assertThat(shadowOf(app).nextStartedService).isNull()
     }
+
+    @Test fun `only the tokened black point command reaches the service, value and all`() = runBlocking {
+        // #34. Same shape as the set-preset case at the top.
+        prefs.setAutomationEnabled(true)
+        val token = prefs.flow.first().automationToken
+
+        fun blackPoint(value: Float, token: String?) =
+            Intent(LumenService.ACTION_SET_BLACK_POINT)
+                .putExtra(LumenService.EXTRA_VALUE, value)
+                .apply { token?.let { putExtra(AutomationReceiver.EXTRA_TOKEN, it) } }
+
+        deliver(blackPoint(0.4f, token = null))
+        deliver(blackPoint(0.3f, token = "0".repeat(token.length)))
+        deliver(blackPoint(0.1f, token = token))
+
+        val started = awaitStartedService()
+        assertThat(started).isNotNull()
+        assertThat(started!!.action).isEqualTo(LumenService.ACTION_SET_BLACK_POINT)
+        assertThat(started.getFloatExtra(LumenService.EXTRA_VALUE, Float.NaN)).isEqualTo(0.1f)
+        assertThat(shadowOf(app).nextStartedService).isNull()
+    }
+
+    @Test fun `the white point command carries its value through`() = runBlocking {
+        prefs.setAutomationEnabled(true)
+        val token = prefs.flow.first().automationToken
+
+        deliver(
+            Intent(LumenService.ACTION_SET_WHITE_POINT)
+                .putExtra(LumenService.EXTRA_VALUE, 0.02f)
+                .putExtra(AutomationReceiver.EXTRA_TOKEN, token)
+        )
+
+        val started = awaitStartedService()
+        assertThat(started!!.action).isEqualTo(LumenService.ACTION_SET_WHITE_POINT)
+        assertThat(started.getFloatExtra(LumenService.EXTRA_VALUE, Float.NaN)).isEqualTo(0.02f)
+    }
 }

@@ -71,6 +71,8 @@ interface OpenLumenScreenModel {
     fun setAmoledBlackClamp(enabled: Boolean): Job
     fun setGrayscale(enabled: Boolean): Job
     fun setContrast(value: Float): Job
+    /** Black and white points (#34), written as a pair through the shared safe range. */
+    fun setLevels(blackPoint: Float, whitePoint: Float): Job = Job()
     fun setCustomRgb(r: Float, g: Float, b: Float): Job
     fun setCustomKelvin(kelvin: Int): Job
     fun setGamma(r: Float, g: Float, b: Float): Job

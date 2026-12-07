@@ -21,6 +21,8 @@ Features:
   and three color-vision-deficiency channel-remap presets
 * Custom R/G/B picker with per-channel gamma sliders
 * Intensity and dim sliders, both range-clamped on every read and write
+* Black point and white point sliders, applied after contrast
+  (SurfaceFlinger driver only)
 * Fixed-time and solar (sunset/sunrise, NOAA algorithm) schedules with
   configurable offsets
 * Ambient-light-sensor trigger that engages the filter when the room dims

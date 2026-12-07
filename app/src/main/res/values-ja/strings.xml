@@ -21,6 +21,18 @@
     <string name="home_percent_state">%1$dパーセント</string>
     <string name="home_contrast_value">%1$.2f×</string>
     <string name="home_contrast_state">%1$.2f倍</string>
+    <string name="home_levels_title">レベル補正</string>
+    <string name="home_levels_subtitle">黒点はどのグレーを黒として表示するかを、白点はどのグレーを真っ白として表示するかを決めます。コントラストの後に適用されます。</string>
+    <string name="home_levels_reset">リセット</string>
+    <string name="home_levels_reset_done">レベル補正をリセットしました</string>
+    <string name="home_levels_unsupported">使用中のドライバーは黒点と白点を動かせないため、レベル補正は効果がありません。SurfaceFlinger では表示できます。</string>
+    <string name="home_black_point">黒点</string>
+    <string name="home_white_point">白点</string>
+    <string name="home_black_point_decrease">黒点を1%下げる</string>
+    <string name="home_black_point_increase">黒点を1%上げる</string>
+    <string name="home_white_point_decrease">白点を1%下げる</string>
+    <string name="home_white_point_increase">白点を1%上げる</string>
+    <string name="home_levels_fine_hint" formatted="false">微調整: ±1%</string>
     <string name="home_blue_suppression">青チャンネルを%1$d%%削減</string>
     <string name="home_luminance_reduction">体感輝度を%1$d%%削減</string>
     <string name="home_amoled_clamp_title">AMOLED 完全黒</string>

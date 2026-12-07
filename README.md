@@ -75,6 +75,7 @@ The app falls back gracefully. Auto prefers the best available root path (`Surfa
 - Per-channel gamma sliders (γR / γG / γB, range 0.5 to 2.5)
 - Intensity slider (0 to 100% lerp toward identity) and dim slider (0 to 95%)
 - Contrast multiplier (0.5 to 2.0×)
+- Levels: a black point (0 to 50%) and a white point (down to 1%), applied after contrast. With the white point at 2%, a pixel at 1% gray shows at half brightness. SurfaceFlinger only, since no other driver can shift or stretch the picture, and the Home tab says so when another driver is in use.
 - AMOLED true-black clamp (opt-in, snaps very dim subpixels to fully off)
 - Grayscale under any preset, so a tint stays on a gray screen (SurfaceFlinger and System Night Light drivers)
 - Blue-channel reduction indicator (a physical measurement, not a sleep claim)

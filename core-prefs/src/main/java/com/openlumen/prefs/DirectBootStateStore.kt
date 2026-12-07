@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
+import com.openlumen.engine.safeLevels
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.flow.Flow
@@ -192,7 +193,9 @@ private fun sanitizeDirectBootMatrix(matrix: MatrixDto): MatrixDto = matrix.copy
         name.isNotEmpty() &&
             name.length <= MAX_CORRECTION_MODE_NAME &&
             name.all { it in 'A'..'Z' || it == '_' }
-    }
+    },
+    blackPoint = safeLevels(matrix.blackPoint, matrix.whitePoint).first,
+    whitePoint = safeLevels(matrix.blackPoint, matrix.whitePoint).second
 )
 
 private const val MATRIX_COEFF_MIN = -4f

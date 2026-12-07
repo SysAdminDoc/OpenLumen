@@ -4,8 +4,10 @@ import com.openlumen.engine.Kelvin
 import com.openlumen.engine.LumenMatrix
 import com.openlumen.engine.Presets
 import com.openlumen.engine.composeDim
+import com.openlumen.engine.safeLevels
 import com.openlumen.engine.withContrast
 import com.openlumen.engine.withGrayscale
+import com.openlumen.engine.withLevels
 
 /**
  * The [LumenMatrix] a [Preferences] snapshot resolves to.
@@ -38,6 +40,10 @@ fun Preferences.effectiveMatrix(): LumenMatrix {
         // Last, so the gray is taken from the source pixel and everything
         // above, tint, dim and contrast included, is applied to it.
         .let { if (grayscale) it.withGrayscale(1f) else it }
+        // The black and white points act on the finished picture (#34), so
+        // they come after contrast. The matrix applies them last wherever
+        // they are set; setting them here keeps the order easy to read.
+        .withLevels(blackPoint, whitePoint)
 }
 
 /**
@@ -153,7 +159,9 @@ fun MatrixDto.toMatrix(amoledClamp: Boolean = false): LumenMatrix = LumenMatrix(
     daltonizer = com.openlumen.engine.Daltonizer.entries
         .firstOrNull { it.name == daltonizer }
         ?: com.openlumen.engine.Daltonizer.NONE,
-    desaturation = if (desaturation.isFinite()) desaturation.coerceIn(0f, 1f) else 0f
+    desaturation = if (desaturation.isFinite()) desaturation.coerceIn(0f, 1f) else 0f,
+    blackPoint = safeLevels(blackPoint, whitePoint).first,
+    whitePoint = safeLevels(blackPoint, whitePoint).second
 )
 
 /** The inverse of [toMatrix]. */
@@ -179,5 +187,7 @@ fun LumenMatrix.toDto(): MatrixDto = MatrixDto(
     matrixBg = matrixBg,
     matrixBb = matrixBb,
     daltonizer = daltonizer.takeIf { it != com.openlumen.engine.Daltonizer.NONE }?.name,
-    desaturation = desaturation
+    desaturation = desaturation,
+    blackPoint = blackPoint,
+    whitePoint = whitePoint
 )

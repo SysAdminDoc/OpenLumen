@@ -79,6 +79,8 @@ import com.openlumen.ui.components.SystemColorConflictCard
 import com.openlumen.ui.components.expectedEngineKind
 import com.openlumen.ui.components.nightLightClampFor
 import com.openlumen.engine.DriverProbe
+import com.openlumen.engine.EngineCapability
+import com.openlumen.ui.components.LevelsControls
 import com.openlumen.prefs.Preferences
 import com.openlumen.prefs.effectiveMatrix
 import com.openlumen.service.bedtimeTarget
@@ -557,6 +559,23 @@ fun HomeScreen(
                         valueDescription = contrastState
                     ),
                     colors = lumenSliderColors()
+                )
+
+                // Black and white points (#34), the stage after contrast. Only
+                // a driver that can add an offset shows them, so the note is
+                // driven by what the driver that will run can do, the same
+                // question the Presets detail asks.
+                Spacer(Modifier.height(8.dp))
+                LevelsControls(
+                    blackPoint = prefs.blackPoint,
+                    whitePoint = prefs.whitePoint,
+                    offsetSupported = DriverProbe.activeCapabilities(
+                        probes = probes,
+                        pinned = prefs.engine.toEngineKind(),
+                        forcePinned = prefs.forcePinnedEngine,
+                        targets = driverTargets(prefs)
+                    )?.let { EngineCapability.OFFSET in it },
+                    onLevelsChange = { black, white -> vm.setLevels(black, white) }
                 )
 
                 Spacer(Modifier.height(8.dp))

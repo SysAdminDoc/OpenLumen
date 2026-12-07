@@ -273,6 +273,8 @@
                 <action android:name="com.openlumen.action.RESTORE_PREVIOUS" />
                 <action android:name="com.openlumen.action.SET_INTENSITY" />
                 <action android:name="com.openlumen.action.SET_DIM" />
+                <action android:name="com.openlumen.action.SET_BLACK_POINT" />
+                <action android:name="com.openlumen.action.SET_WHITE_POINT" />
             </intent-filter>
         </receiver>
 

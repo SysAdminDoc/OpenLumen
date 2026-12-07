@@ -45,7 +45,8 @@ class SurfaceFlingerEngine : ColorEngine {
     override val capabilities: Set<EngineCapability> = setOf(
         EngineCapability.COLOR_MATRIX,
         EngineCapability.PER_CHANNEL_GAMMA,
-        EngineCapability.SUB_MINIMUM_DIM
+        EngineCapability.SUB_MINIMUM_DIM,
+        EngineCapability.OFFSET
     )
 
     @Volatile private var workingCode: Int? = null

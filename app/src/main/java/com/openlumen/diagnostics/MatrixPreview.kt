@@ -90,12 +90,16 @@ object MatrixPreview {
     }
 
     private fun transformedWhiteRgb(matrix: LumenMatrix): FloatArray {
-        if (!matrix.hasColorMatrix) return matrix.scalarRgb()
+        // The black and white points come last on screen (#34), so they come
+        // last here too. At their defaults this hands the array back as is.
+        if (!matrix.hasColorMatrix) return matrix.applyLevels(matrix.scalarRgb())
         val m = matrix.surfaceRgbMatrix()
-        return floatArrayOf(
-            (m[0] + m[1] + m[2] + matrix.biasR).coerceIn(0f, 1f),
-            (m[3] + m[4] + m[5] + matrix.biasG).coerceIn(0f, 1f),
-            (m[6] + m[7] + m[8] + matrix.biasB).coerceIn(0f, 1f)
+        return matrix.applyLevels(
+            floatArrayOf(
+                (m[0] + m[1] + m[2] + matrix.biasR).coerceIn(0f, 1f),
+                (m[3] + m[4] + m[5] + matrix.biasG).coerceIn(0f, 1f),
+                (m[6] + m[7] + m[8] + matrix.biasB).coerceIn(0f, 1f)
+            )
         )
     }
 

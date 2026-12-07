@@ -96,7 +96,15 @@ enum class EngineCapability {
      * correction through AOSP's matrices instead of OpenLumen's, so the result
      * is correct but not pixel-identical to the root drivers.
      */
-    SYSTEM_COLOR_CORRECTION
+    SYSTEM_COLOR_CORRECTION,
+
+    /**
+     * Adding a fixed amount to each channel, and scaling one past its full
+     * value: the affine part of the transform. The black and white points
+     * need it (#34). A driver without it can only scale each channel between
+     * off and full, so it leaves them out.
+     */
+    OFFSET
 }
 
 /**
@@ -107,6 +115,9 @@ fun LumenMatrix.requiredCapabilities(): Set<EngineCapability> = buildSet {
     if (hasColorMatrix && !isDiagonalMatrix()) add(EngineCapability.COLOR_MATRIX)
     if (gammaR != 1f || gammaG != 1f || gammaB != 1f) add(EngineCapability.PER_CHANNEL_GAMMA)
     if (effectiveDim > 0f) add(EngineCapability.SUB_MINIMUM_DIM)
+    // Contrast's own offset is not counted: the scalar drivers fold it into
+    // their channel scales and always have.
+    if (hasLevels) add(EngineCapability.OFFSET)
 }
 
 /**

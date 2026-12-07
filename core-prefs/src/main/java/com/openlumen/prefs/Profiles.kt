@@ -30,7 +30,9 @@ object Profiles {
         transitionDurationMs = current.transitionDurationMs,
         contrast = current.contrast,
         amoledBlackClamp = current.amoledBlackClamp,
-        grayscale = current.grayscale
+        grayscale = current.grayscale,
+        blackPoint = current.blackPoint,
+        whitePoint = current.whitePoint
     )
 
     /**
@@ -59,6 +61,8 @@ object Profiles {
             contrast = snapshot.contrast,
             amoledBlackClamp = snapshot.amoledBlackClamp,
             grayscale = snapshot.grayscale,
+            blackPoint = snapshot.blackPoint,
+            whitePoint = snapshot.whitePoint,
             previousPresetKey = current.activePresetKey
                 .takeIf {
                     it != Preferences.CUSTOM_PRESET_KEY && it != snapshot.activePresetKey
