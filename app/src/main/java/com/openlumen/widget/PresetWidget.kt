@@ -38,6 +38,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.openlumen.MainActivity
 import com.openlumen.R
+import com.openlumen.diagnostics.MatrixPreview
 import com.openlumen.engine.Presets
 import com.openlumen.presetDisplayName
 import com.openlumen.prefs.Preferences
@@ -113,12 +114,14 @@ private fun presetSlots(context: Context, snapshot: Preferences): List<PresetSlo
                     entry.displayName,
                     snapshot.presetNameOverrides[entry.key]
                 ),
-                color = Color(
-                    red = entry.matrix.r.coerceIn(0f, 1f),
-                    green = entry.matrix.g.coerceIn(0f, 1f),
-                    blue = entry.matrix.b.coerceIn(0f, 1f),
-                    alpha = 1f
-                ),
+                color = MatrixPreview.swatchRgb(entry.matrix).let { (r, g, b) ->
+                    Color(
+                        red = r.coerceIn(0f, 1f),
+                        green = g.coerceIn(0f, 1f),
+                        blue = b.coerceIn(0f, 1f),
+                        alpha = 1f
+                    )
+                },
                 // C169: highlight the currently-active favorite so a
                 // user glancing at the widget can tell at a glance
                 // which preset is engaged without opening the app.

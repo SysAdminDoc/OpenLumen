@@ -3,6 +3,8 @@ package com.openlumen.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.widthIn
@@ -369,6 +371,7 @@ private fun PresetListPane(
                                 color = swatchOf(entry.matrix),
                                 shape = RoundedCornerShape(6.dp)
                             )
+                            .swatchOutline(RoundedCornerShape(6.dp))
                     )
                     Spacer(Modifier.size(12.dp))
                     // Two lines: at twice the font size a 360dp phone has
@@ -470,6 +473,7 @@ private fun PresetListPane(
                                     color = swatchOf(matrix),
                                     shape = RoundedCornerShape(6.dp)
                                 )
+                                .swatchOutline(RoundedCornerShape(6.dp))
                         )
                         Spacer(Modifier.size(12.dp))
                         Text(
@@ -523,6 +527,7 @@ private fun PresetDetailPane(
                         color = swatchOf(m),
                         shape = RoundedCornerShape(12.dp)
                     )
+                    .swatchOutline(RoundedCornerShape(12.dp))
             )
         }
 
@@ -717,6 +722,7 @@ private fun ProfileDetailPane(profile: NamedProfile) {
                         color = swatchOf(matrix),
                         shape = RoundedCornerShape(12.dp)
                     )
+                    .swatchOutline(RoundedCornerShape(12.dp))
             )
         }
         item {
@@ -882,6 +888,14 @@ private fun PresetDetailEmpty() {
         }
     }
 }
+
+/**
+ * A thin outline round a swatch, so one that matches the page still shows:
+ * Smart Dark's black on the dark theme, Off's white on the light one.
+ */
+@Composable
+private fun Modifier.swatchOutline(shape: Shape): Modifier =
+    border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant, shape = shape)
 
 private fun swatchOf(matrix: LumenMatrix): Color {
     val (r, g, b) = MatrixPreview.swatchRgb(matrix)
