@@ -258,4 +258,36 @@ class SchedulePresetPhaseTest {
         assertThat(wakeAt(p, ZonedDateTime.of(2026, 11, 14, 21, 0, 0, 0, la)))
             .isEqualTo(ZonedDateTime.of(2026, 11, 14, 23, 0, 0, 0, la))
     }
+
+    // The name the Quick Settings tiles show.
+
+    @Test fun `the tiles name the preset the schedule has on screen`() {
+        val p = evening(dayFilter = true).let { it.copy(schedule = it.schedule.copy(dayPresetKey = "amber")) }
+
+        assertThat(shownPresetKey(p, at(14, 21, 0))).isEqualTo("night")
+        assertThat(shownPresetKey(p, at(14, 23, 0))).isEqualTo("red")
+        assertThat(shownPresetKey(p, at(15, 6, 59))).isEqualTo("red")
+        assertThat(shownPresetKey(p, at(15, 12, 0))).isEqualTo("amber")
+    }
+
+    @Test fun `the tiles keep the user's preset when the schedule shows no other`() {
+        // A day filter set by temperature has no preset to name.
+        assertThat(shownPresetKey(evening(dayFilter = true), at(15, 12, 0))).isEqualTo("night")
+        // Bedtime switched off, or pointing at a preset that is gone.
+        assertThat(shownPresetKey(evening(bedtimeFilter = false), at(14, 23, 30))).isEqualTo("night")
+        assertThat(shownPresetKey(evening(bedtimePresetKey = "no-such-preset"), at(14, 23, 30))).isEqualTo("night")
+        // Always on has no evening to split.
+        assertThat(shownPresetKey(evening(mode = ScheduleModeDto.AlwaysOn), at(14, 23, 30))).isEqualTo("night")
+    }
+
+    @Test fun `with the light sensor on the day keeps the user's preset name`() {
+        // The sensor can bring the user's preset on at noon, and a tile has no
+        // reading to tell which of the two is showing.
+        val p = evening(dayFilter = true).let {
+            it.copy(lightSensorEnabled = true, schedule = it.schedule.copy(dayPresetKey = "amber"))
+        }
+
+        assertThat(shownPresetKey(p, at(15, 12, 0))).isEqualTo("night")
+        assertThat(shownPresetKey(p, at(14, 23, 0))).isEqualTo("red")
+    }
 }

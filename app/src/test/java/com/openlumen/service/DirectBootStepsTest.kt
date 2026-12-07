@@ -151,11 +151,36 @@ class DirectBootStepsTest {
 
         val steps = directBootSteps(p, mode, now = at(26, 22, 0))
 
-        assertThat(steps.map { it.atEpochMs }).containsExactly(ms(at(26, 23, 0)), ms(at(27, 7, 0)))
+        assertThat(steps.map { it.atEpochMs })
+            .containsExactly(ms(at(26, 23, 0)), ms(at(27, 7, 0)), ms(at(27, 21, 0)))
             .inOrder()
         assertThat(steps[0].active).isTrue()
         assertThat(steps[0].matrix).isEqualTo(p.copy(activePresetKey = "red").effectiveMatrix().toDto())
         assertThat(steps[1].matrix).isEqualTo(p.dayMatrix().toDto())
+        assertThat(steps[2].matrix).isEqualTo(p.effectiveMatrix().toDto())
+    }
+
+    @Test fun `a reboot before the window opens still mirrors the morning with a bedtime set`() {
+        // Two steps were the evening and the bedtime, so a phone left locked
+        // overnight kept the bedtime preset on the lock screen past 7 AM.
+        val p = withBedtime(prefs(dayFilter = false), hour = 23)
+        val mode = mapScheduleMode(p.schedule, nextAlarmAt = null)
+
+        val steps = directBootSteps(p, mode, now = at(26, 20, 0))
+
+        assertThat(steps.map { it.atEpochMs })
+            .containsExactly(ms(at(26, 21, 0)), ms(at(26, 23, 0)), ms(at(27, 7, 0)))
+            .inOrder()
+        assertThat(steps[0].matrix).isEqualTo(p.effectiveMatrix().toDto())
+        assertThat(steps[1].matrix).isEqualTo(p.copy(activePresetKey = "red").effectiveMatrix().toDto())
+        assertThat(steps[2].active).isFalse()
+    }
+
+    @Test fun `a schedule without a bedtime mirrors two flips`() {
+        val p = prefs()
+        val mode = mapScheduleMode(p.schedule, nextAlarmAt = null)
+
+        assertThat(directBootSteps(p, mode, now = at(26, 20, 0))).hasSize(2)
     }
 
     @Test fun `a bedtime at the window opening is one step, not two`() {
@@ -164,9 +189,11 @@ class DirectBootStepsTest {
 
         val steps = directBootSteps(p, mode, now = at(26, 20, 0))
 
-        assertThat(steps.map { it.atEpochMs }).containsExactly(ms(at(26, 21, 0)), ms(at(27, 7, 0)))
+        assertThat(steps.map { it.atEpochMs })
+            .containsExactly(ms(at(26, 21, 0)), ms(at(27, 7, 0)), ms(at(27, 21, 0)))
             .inOrder()
         assertThat(steps[0].matrix).isEqualTo(p.copy(activePresetKey = "red").effectiveMatrix().toDto())
+        assertThat(steps[2].matrix).isEqualTo(p.copy(activePresetKey = "red").effectiveMatrix().toDto())
     }
 
     @Test fun `a solar schedule with a bedtime still mirrors one flip`() {

@@ -213,12 +213,15 @@ class GrayscaleTileService : FilterActionTileService() {
         }
     }
 
-    private fun activePresetName(p: Preferences): String = presetDisplayName(
-        context = this,
-        key = p.activePresetKey,
-        fallback = Presets.byKey(p.activePresetKey)?.displayName ?: p.activePresetKey,
-        override = p.presetNameOverrides[p.activePresetKey]
-    )
+    private fun activePresetName(p: Preferences): String {
+        val key = shownPresetKey(p)
+        return presetDisplayName(
+            context = this,
+            key = key,
+            fallback = Presets.byKey(key)?.displayName ?: key,
+            override = p.presetNameOverrides[key]
+        )
+    }
 }
 
 /**

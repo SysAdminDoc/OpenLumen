@@ -154,6 +154,7 @@ class DirectBootStateSerializerTest {
             enabled = true,
             active = true,
             upcoming = listOf(
+                DirectBootStep(atEpochMs = 4_000L, active = false),
                 DirectBootStep(atEpochMs = 3_000L, active = true, matrix = MatrixDto(r = 0.5f)),
                 DirectBootStep(atEpochMs = 1_000L, active = false),
                 DirectBootStep(atEpochMs = 2_000L, active = true, matrix = MatrixDto(g = 7f))
@@ -164,7 +165,7 @@ class DirectBootStateSerializerTest {
         DirectBootStateSerializer.writeTo(state, out)
         val decoded = DirectBootStateSerializer.readFrom(ByteArrayInputStream(out.toByteArray()))
 
-        assertThat(decoded.upcoming.map { it.atEpochMs }).containsExactly(1_000L, 2_000L).inOrder()
+        assertThat(decoded.upcoming.map { it.atEpochMs }).containsExactly(1_000L, 2_000L, 3_000L).inOrder()
         assertThat(decoded.upcoming[1].matrix.g).isEqualTo(1f)
     }
 

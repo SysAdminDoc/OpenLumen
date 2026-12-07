@@ -135,11 +135,13 @@ class LumenTileService : TileService() {
         if (p == null || !p.enabled) {
             return getString(R.string.tile_subtitle_off)
         }
+        // The schedule's day and bedtime presets take the name while they show.
+        val key = shownPresetKey(p)
         val presetName = presetDisplayName(
             context = this,
-            key = p.activePresetKey,
-            fallback = Presets.byKey(p.activePresetKey)?.displayName ?: p.activePresetKey,
-            override = p.presetNameOverrides[p.activePresetKey]
+            key = key,
+            fallback = Presets.byKey(key)?.displayName ?: key,
+            override = p.presetNameOverrides[key]
         )
         return getString(R.string.tile_subtitle_on, presetName)
     }

@@ -51,11 +51,12 @@ data class DirectBootState(
         const val CURRENT_SCHEMA_VERSION: Int = 1
 
         /**
-         * Two flips cover a day of a windowed schedule (evening and morning),
-         * so a phone left locked after a reboot still follows it until the
-         * next morning.
+         * Three flips cover a day of a windowed schedule with a bedtime
+         * (evening, bedtime and morning), so a phone left locked after a
+         * reboot still follows it until the next morning. A schedule without
+         * a bedtime needs two of them.
          */
-        const val MAX_UPCOMING_STEPS: Int = 2
+        const val MAX_UPCOMING_STEPS: Int = 3
     }
 }
 

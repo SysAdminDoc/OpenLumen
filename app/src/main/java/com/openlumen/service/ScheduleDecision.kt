@@ -315,6 +315,28 @@ fun phaseMatrix(
 }
 
 /**
+ * The preset the schedule has on screen at [now], for the places that name
+ * it (the Quick Settings tiles): the bedtime preset from bedtime on and the
+ * day preset outside the window (#32), otherwise the user's own.
+ *
+ * A tile has the settings and a clock, nothing else. Until-next-alarm needs
+ * the alarm to know its window, and with the light sensor on the hours
+ * outside the window carry either the day preset or the user's, so both keep
+ * the user's own name instead of guessing.
+ */
+fun shownPresetKey(prefs: Preferences, now: ZonedDateTime = ZonedDateTime.now()): String {
+    val mode = mapScheduleMode(prefs.schedule, nextAlarmAt = null)
+    if (mode !is ScheduleMode.FixedTime && mode !is ScheduleMode.Solar) return prefs.activePresetKey
+    val phase = filterPhase(prefs, mode, scheduleActive = isActive(mode, now), lightActive = false, now = now)
+    val scheduled = when (phase) {
+        FilterPhase.BEDTIME -> prefs.schedule.bedtimePresetKey
+        FilterPhase.DAY -> prefs.schedule.dayPresetKey.takeUnless { prefs.lightSensorEnabled }
+        FilterPhase.NIGHT, FilterPhase.OFF -> null
+    }
+    return schedulePresetKeyOrNull(scheduled) ?: prefs.activePresetKey
+}
+
+/**
  * How many flips the Locked Boot mirror may carry for [mode].
  *
  * The mirror sits in device-protected storage, readable before the first
@@ -323,9 +345,17 @@ fun phaseMatrix(
  * a longitude. One of them alone is a line across the map, so a solar
  * schedule mirrors its next flip only. Fixed times are the user's own and say
  * nothing about a place.
+ *
+ * A fixed schedule mirrors one day of flips: the window opening and closing,
+ * and the bedtime between them when [bedtime] is set. Without the third, a
+ * phone that rebooted before the window opened and stayed locked overnight
+ * would keep the bedtime preset on the lock screen past the morning.
  */
-fun directBootStepCount(mode: ScheduleMode): Int =
-    if (mode is ScheduleMode.Solar) 1 else DirectBootState.MAX_UPCOMING_STEPS
+fun directBootStepCount(mode: ScheduleMode, bedtime: Boolean = false): Int = when {
+    mode is ScheduleMode.Solar -> 1
+    bedtime -> DirectBootState.MAX_UPCOMING_STEPS
+    else -> DirectBootState.MAX_UPCOMING_STEPS - 1
+}
 
 /**
  * The schedule's next flips after [now], for the Locked Boot mirror: when each
@@ -344,7 +374,7 @@ fun directBootSteps(
     prefs: Preferences,
     mode: ScheduleMode,
     now: ZonedDateTime = ZonedDateTime.now(),
-    count: Int = directBootStepCount(mode),
+    count: Int = directBootStepCount(mode, bedtime = bedtimeArmed(prefs, mode)),
     next: (ScheduleMode, ZonedDateTime) -> ZonedDateTime? = { m, at -> nextScheduleFlip(prefs, m, at) }
 ): List<DirectBootStep> {
     val steps = ArrayList<DirectBootStep>(count)
