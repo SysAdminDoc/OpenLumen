@@ -39,7 +39,8 @@ class PresetNameFitTest {
     private val names = listOf(
         R.string.preset_name_off, R.string.preset_name_night, R.string.preset_name_amber,
         R.string.preset_name_red, R.string.preset_name_salmon, R.string.preset_name_sepia,
-        R.string.preset_name_gray, R.string.preset_name_deep, R.string.preset_name_pwm,
+        R.string.preset_name_gray, R.string.preset_name_smart_dark,
+        R.string.preset_name_deep, R.string.preset_name_pwm,
         R.string.preset_name_protan, R.string.preset_name_deutan, R.string.preset_name_tritan
     )
 

@@ -38,6 +38,35 @@ object Presets {
     val DEEP     = LumenMatrix(r = 1.00f, g = 0.45f, b = 0.20f, dim = 0.30f) // pre-bedtime
     val PWM      = LumenMatrix(r = 1.00f, g = 0.82f, b = 0.60f, dim = 0.20f) // warm tint + overlay dim at high backlight
     val OFF      = LumenMatrix.IDENTITY
+    /**
+     * Smart Dark (#34). Brightness is flipped and colour is kept: each
+     * channel becomes `v + 1 - 2L`, where `L` is the Rec. 709 luma of the
+     * source pixel. White goes to black, black to white, mid gray stays where
+     * it is, and a colour keeps its hue because only the gray part of it
+     * moves. Pure red comes out as a lighter red, about (1, 0.57, 0.57).
+     *
+     * The `+1` is the matrix's own offset, so only the compositor can show
+     * it, and dim scales it with the rest of the row, so a dimmed Smart Dark
+     * darkens what it brightened too. The channel scales stay at 1 and there
+     * is no system correction mode for it, so the other drivers leave the
+     * colour as it is (dim still works there) and report what they are
+     * missing through [com.openlumen.engine.EngineCapability].
+     */
+    val SMART_DARK = LumenMatrix(
+        hasColorMatrix = true,
+        matrixRr = 1f - 2f * LUMA_R,
+        matrixRg = -2f * LUMA_G,
+        matrixRb = -2f * LUMA_B,
+        matrixGr = -2f * LUMA_R,
+        matrixGg = 1f - 2f * LUMA_G,
+        matrixGb = -2f * LUMA_B,
+        matrixBr = -2f * LUMA_R,
+        matrixBg = -2f * LUMA_G,
+        matrixBb = 1f - 2f * LUMA_B,
+        matrixOffsetR = 1f,
+        matrixOffsetG = 1f,
+        matrixOffsetB = 1f
+    )
 
     /**
      * Color-vision-deficiency remap presets.
@@ -109,6 +138,7 @@ object Presets {
         Entry("salmon",   "Salmon",      SALMON),
         Entry("sepia",    "Sepia",       SEPIA),
         Entry("gray",     "Grayscale",   GRAY),
+        Entry("smart_dark", "Smart Dark", SMART_DARK),
         Entry("deep",     "Deep Sleep",  DEEP),
         Entry("pwm",      "PWM Comfort", PWM),
         Entry("protan",   "Protan",      PROTAN),

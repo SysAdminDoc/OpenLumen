@@ -182,6 +182,11 @@ fun LumenMatrix.withContrast(contrast: Float): LumenMatrix {
         matrixGb = (matrixGb * contrast).coerceIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX),
         matrixBr = (matrixBr * contrast).coerceIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX),
         matrixBg = (matrixBg * contrast).coerceIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX),
-        matrixBb = (matrixBb * contrast).coerceIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX)
+        matrixBb = (matrixBb * contrast).coerceIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX),
+        // The matrix's own offset is part of the same affine map, so it scales
+        // with the coefficients. Smart Dark keeps mid gray in place that way.
+        matrixOffsetR = (matrixOffsetR * contrast).coerceIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX),
+        matrixOffsetG = (matrixOffsetG * contrast).coerceIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX),
+        matrixOffsetB = (matrixOffsetB * contrast).coerceIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX)
     )
 }

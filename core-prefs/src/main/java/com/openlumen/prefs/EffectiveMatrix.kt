@@ -156,6 +156,9 @@ fun MatrixDto.toMatrix(amoledClamp: Boolean = false): LumenMatrix = LumenMatrix(
     matrixBr = matrixBr,
     matrixBg = matrixBg,
     matrixBb = matrixBb,
+    matrixOffsetR = matrixOffsetR,
+    matrixOffsetG = matrixOffsetG,
+    matrixOffsetB = matrixOffsetB,
     daltonizer = com.openlumen.engine.Daltonizer.entries
         .firstOrNull { it.name == daltonizer }
         ?: com.openlumen.engine.Daltonizer.NONE,
@@ -186,6 +189,9 @@ fun LumenMatrix.toDto(): MatrixDto = MatrixDto(
     matrixBr = matrixBr,
     matrixBg = matrixBg,
     matrixBb = matrixBb,
+    matrixOffsetR = matrixOffsetR,
+    matrixOffsetG = matrixOffsetG,
+    matrixOffsetB = matrixOffsetB,
     daltonizer = daltonizer.takeIf { it != com.openlumen.engine.Daltonizer.NONE }?.name,
     desaturation = desaturation,
     blackPoint = blackPoint,

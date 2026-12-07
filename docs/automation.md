@@ -102,7 +102,7 @@ adb shell am broadcast \
   -n com.openlumen/.service.AutomationReceiver
 ```
 
-Valid preset keys: `off`, `night`, `amber`, `red`, `salmon`, `sepia`, `gray`, `deep`, `protan`, `deutan`, `tritan`. Unknown keys are ignored silently (they fail the sanitize check on the next write).
+Valid preset keys: `off`, `night`, `amber`, `red`, `salmon`, `sepia`, `gray`, `smart_dark`, `deep`, `pwm`, `protan`, `deutan`, `tritan`. Unknown keys are ignored silently (they fail the sanitize check on the next write).
 
 ### Set intensity
 

@@ -21,6 +21,20 @@ class MatrixPreviewTest {
         assertThat(reduction).isWithin(0.0001f).of(0f)
     }
 
+    @Test fun `smart dark counts its offset the way the compositor does`() {
+        // #34. White goes black on screen, so the whole of white's brightness
+        // is taken away. Without the offset the preview would read the bare
+        // coefficients and land on the same number for the wrong reason, so
+        // the low contrast case checks it: white comes out at 0.25 there, and
+        // at 0 with the offset missing.
+        val prefs = Preferences(activePresetKey = "smart_dark", presetIntensity = 1f, contrast = 1f)
+
+        assertThat(MatrixPreview.perceivedLuminanceReduction(prefs)).isWithin(0.0001f).of(1f)
+        assertThat(
+            MatrixPreview.perceivedLuminanceReduction(prefs.copy(contrast = 0.5f))
+        ).isWithin(0.0001f).of(0.75f)
+    }
+
     @Test fun `perceived luminance reduction follows dim factor`() {
         val prefs = Preferences(
             activePresetKey = "custom",

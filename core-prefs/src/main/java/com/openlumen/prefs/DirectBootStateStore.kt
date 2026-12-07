@@ -186,6 +186,9 @@ private fun sanitizeDirectBootMatrix(matrix: MatrixDto): MatrixDto = matrix.copy
     matrixBr = matrix.matrixBr.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
     matrixBg = matrix.matrixBg.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
     matrixBb = matrix.matrixBb.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 1f),
+    matrixOffsetR = matrix.matrixOffsetR.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
+    matrixOffsetG = matrix.matrixOffsetG.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
+    matrixOffsetB = matrix.matrixOffsetB.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
     // The mode is resolved against the engine's enum on the way out, which
     // already degrades an unknown name to none. Bounding the shape here keeps
     // a malformed mirror from carrying an arbitrary string as far as that.

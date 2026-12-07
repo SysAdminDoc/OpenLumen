@@ -71,6 +71,7 @@
     <string name="preset_name_salmon">サーモン</string>
     <string name="preset_name_sepia">セピア</string>
     <string name="preset_name_gray">グレースケール</string>
+    <string name="preset_name_smart_dark">スマートダーク</string>
     <string name="preset_name_deep">ディープスリープ</string>
     <string name="preset_name_pwm">PWM コンフォート</string>
     <string name="preset_name_protan">Protan</string>
@@ -86,10 +87,12 @@
     <string name="preset_detail_active">有効</string>
     <string name="preset_detail_dim">減光: %1$d%%</string>
     <string name="preset_detail_cvd">色覚補正</string>
+    <string name="preset_desc_smart_dark">明るいページを暗くし、色はそのまま保ちます</string>
     <string name="preset_detail_approximated">このドライバーは%1$sに対応していないため、プリセットは近似で適用されます。完全な効果を得るには「ドライバー」タブで別のドライバーを選んでください。</string>
     <string name="preset_capability_color_matrix">チャンネル間の色の混合</string>
     <string name="preset_capability_dim">パネル最小輝度より暗くする調光</string>
     <string name="preset_capability_gamma">チャンネルごとのガンマ</string>
+    <string name="preset_capability_offset">チャンネルごとの明るさのオフセット</string>
     <string name="preset_capability_system_correction">OpenLumen 独自の色の混合（システムの色彩補正が代わりに適用されます）</string>
     <string name="preset_capability_night_light_range">夜間モードの%1$d〜%2$d Kの範囲外の色温度（%3$d Kで表示）</string>
     <string name="preset_capability_separator">、</string>

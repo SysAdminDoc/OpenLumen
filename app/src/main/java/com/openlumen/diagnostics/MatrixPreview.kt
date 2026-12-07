@@ -94,11 +94,14 @@ object MatrixPreview {
         // last here too. At their defaults this hands the array back as is.
         if (!matrix.hasColorMatrix) return matrix.applyLevels(matrix.scalarRgb())
         val m = matrix.surfaceRgbMatrix()
+        // The same offset column the compositor gets, so Smart Dark's +1
+        // counts here as it does on screen.
+        val offset = matrix.surfaceOffset()
         return matrix.applyLevels(
             floatArrayOf(
-                (m[0] + m[1] + m[2] + matrix.biasR).coerceIn(0f, 1f),
-                (m[3] + m[4] + m[5] + matrix.biasG).coerceIn(0f, 1f),
-                (m[6] + m[7] + m[8] + matrix.biasB).coerceIn(0f, 1f)
+                (m[0] + m[1] + m[2] + offset[0]).coerceIn(0f, 1f),
+                (m[3] + m[4] + m[5] + offset[1]).coerceIn(0f, 1f),
+                (m[6] + m[7] + m[8] + offset[2]).coerceIn(0f, 1f)
             )
         )
     }

@@ -68,7 +68,8 @@ The app falls back gracefully. Auto prefers the best available root path (`Surfa
 
 **Color**
 
-- Named presets: Night · Amber · Red · Salmon · Sepia · Grayscale · Deep Sleep · PWM Comfort · Protan · Deutan · Tritan
+- Named presets: Night · Amber · Red · Salmon · Sepia · Grayscale · Smart Dark · Deep Sleep · PWM Comfort · Protan · Deutan · Tritan
+- Smart Dark turns light pages dark and keeps their colors. White goes black, mid gray stays put, and red is still red. It needs SurfaceFlinger, and the Presets tab says so on any other driver.
 - Software dimming on every driver, and below the panel minimum on the root drivers and the system Extra Dim, for holding hardware brightness high and darkening in software instead ([what is and is not established](docs/health-evidence.md))
 - Custom R/G/B picker on Home with live color preview
 - Kelvin color-temperature slider (1000 to 10 000 K) with Tanner Helland conversion

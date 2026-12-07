@@ -12,6 +12,7 @@ OpenLumen fordert kein INTERNET an. Es gibt keine Telemetrie, keine entfernten A
 Funktionen:
 
 * Vorlagen: Night, Amber, Red, Salmon, Sepia, Grayscale, Deep Sleep, PWM Comfort und drei Farbseh-Anpassungen
+* Smart Dark: macht helle Seiten dunkel und behaelt die Farben (nur mit dem SurfaceFlinger-Treiber)
 * Benutzerdefinierter RGB-Waehler mit Gamma pro Kanal
 * Regler fuer Intensitaet, Abdunklung, Kontrast und Farbtemperatur
 * Schwarzpunkt und Weisspunkt, nach dem Kontrast angewendet (nur mit dem SurfaceFlinger-Treiber)

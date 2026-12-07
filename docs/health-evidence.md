@@ -75,6 +75,7 @@ The presets are named after their *look*, not a health benefit:
 - `Salmon`: pink-orange middle ground.
 - `Sepia`: desaturated warm.
 - `Grayscale`: saturation removed.
+- `Smart Dark`: light and dark swapped with colors kept, so a white page reads as a black one. The name describes the look only.
 - `Deep Sleep`: historical name carried over from CF.Lumen parity. The preset itself is just a deeper warm-plus-dim combination, and the name is about its position in the strength ladder, not a sleep claim.
 - `Protan` / `Deutan` / `Tritan`: color-vision-deficiency simulation / remap presets named after the corresponding deficiency types.
 

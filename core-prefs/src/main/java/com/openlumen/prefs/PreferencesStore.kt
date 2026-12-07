@@ -457,6 +457,9 @@ class PreferencesStore(
         matrixBr = m.matrixBr.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
         matrixBg = m.matrixBg.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
         matrixBb = m.matrixBb.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 1f),
+        matrixOffsetR = m.matrixOffsetR.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
+        matrixOffsetG = m.matrixOffsetG.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
+        matrixOffsetB = m.matrixOffsetB.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 0f),
         blackPoint = safeLevels(m.blackPoint, m.whitePoint).first,
         whitePoint = safeLevels(m.blackPoint, m.whitePoint).second
     )

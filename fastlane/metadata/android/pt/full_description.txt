@@ -12,6 +12,7 @@ OpenLumen nao solicita INTERNET. Nao ha telemetria, relatorio remoto de falhas, 
 Recursos:
 
 * Predefinidos: Night, Amber, Red, Salmon, Sepia, Grayscale, Deep Sleep, PWM Comfort e tres ajustes de visao de cores
+* Smart Dark: escurece as paginas claras e mantem as cores (somente com o driver SurfaceFlinger)
 * Seletor RGB personalizado com gama por canal
 * Controles de intensidade, escurecimento, contraste e temperatura de cor
 * Ponto preto e ponto branco, aplicados depois do contraste (somente com o driver SurfaceFlinger)

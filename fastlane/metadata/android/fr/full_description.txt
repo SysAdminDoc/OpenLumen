@@ -13,6 +13,7 @@ OpenLumen ne demande pas INTERNET. Il n'a pas de telemetrie, pas de rapport de c
 Fonctions:
 
 * Presets: Night, Amber, Red, Salmon, Sepia, Grayscale, Deep Sleep, PWM Comfort et trois ajustements de vision des couleurs
+* Smart Dark: assombrit les pages claires et garde les couleurs (uniquement avec le pilote SurfaceFlinger)
 * Selecteur RGB personnalise avec gamma par canal
 * Reglages d'intensite, attenuation, contraste et temperature de couleur
 * Point noir et point blanc, appliques apres le contraste (uniquement avec le pilote SurfaceFlinger)

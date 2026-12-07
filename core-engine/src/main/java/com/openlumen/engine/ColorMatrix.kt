@@ -75,6 +75,18 @@ data class LumenMatrix(
     val matrixBg: Float = 0f,
     val matrixBb: Float = 1f,
     /**
+     * The colour matrix's own offset, added to each output channel along
+     * with the cross-channel terms (#34). Smart Dark needs it to send white to
+     * black. It belongs to the matrix stage, so dim and gamma scale it with
+     * its row and contrast scales it with the coefficients, which keeps it
+     * apart from [biasR], the offset contrast adds around mid gray. The
+     * scalar projections leave it out with the rest of the matrix, and it is
+     * only read when [hasColorMatrix] is set.
+     */
+    val matrixOffsetR: Float = 0f,
+    val matrixOffsetG: Float = 0f,
+    val matrixOffsetB: Float = 0f,
+    /**
      * How far the picture goes to gray underneath a tint, 0 to 1 (#32).
      *
      * The full-matrix path already carries the gray stage in the matrix
@@ -106,6 +118,14 @@ data class LumenMatrix(
 
     /** True when the black or white point moves anything (#34). */
     val hasLevels: Boolean get() = levelsOrNull() != null
+
+    /** True when the colour matrix adds an offset of its own, as Smart Dark does. */
+    val hasMatrixOffset: Boolean
+        get() = hasColorMatrix && (
+            matrixOffsetR.matrixCoeff(default = 0f) != 0f ||
+                matrixOffsetG.matrixCoeff(default = 0f) != 0f ||
+                matrixOffsetB.matrixCoeff(default = 0f) != 0f
+            )
 
     /**
      * True when the colour matrix carries no cross-channel terms, so a scalar
@@ -212,11 +232,7 @@ data class LumenMatrix(
      */
     fun toSurfaceFlinger16(): FloatArray {
         val m = surfaceRgbMatrix()
-        val offset = floatArrayOf(
-            biasR.finiteIn(-1f, 1f, default = 0f),
-            biasG.finiteIn(-1f, 1f, default = 0f),
-            biasB.finiteIn(-1f, 1f, default = 0f)
-        )
+        val offset = surfaceOffset()
         levelsOrNull()?.let { (black, gain) ->
             for (i in m.indices) m[i] *= gain
             for (i in offset.indices) offset[i] = (offset[i] - black) * gain
@@ -230,6 +246,26 @@ data class LumenMatrix(
             offset[2],
             1f
         )
+    }
+
+    /**
+     * The offset column of the compositor matrix, before the levels stage:
+     * contrast's offset, plus a colour matrix's own offset scaled by the same
+     * dim and gamma factor as the row it belongs to, so dimming darkens what
+     * Smart Dark adds as much as the rest of the picture.
+     */
+    fun surfaceOffset(): FloatArray {
+        val offset = floatArrayOf(
+            biasR.finiteIn(-1f, 1f, default = 0f),
+            biasG.finiteIn(-1f, 1f, default = 0f),
+            biasB.finiteIn(-1f, 1f, default = 0f)
+        )
+        if (!hasMatrixOffset) return offset
+        val dimFactor = 1f - effectiveDim
+        offset[0] += matrixOffsetR.matrixCoeff(default = 0f) * rowScale(dimFactor, gammaR)
+        offset[1] += matrixOffsetG.matrixCoeff(default = 0f) * rowScale(dimFactor, gammaG)
+        offset[2] += matrixOffsetB.matrixCoeff(default = 0f) * rowScale(dimFactor, gammaB)
+        return offset
     }
 
     /**
@@ -307,6 +343,9 @@ data class LumenMatrix(
             matrixBr = lerpF(fromMatrix[6], toMatrix[6], u),
             matrixBg = lerpF(fromMatrix[7], toMatrix[7], u),
             matrixBb = lerpF(fromMatrix[8], toMatrix[8], u),
+            matrixOffsetR = lerpF(matrixOffsetOrZero(0), target.matrixOffsetOrZero(0), u),
+            matrixOffsetG = lerpF(matrixOffsetOrZero(1), target.matrixOffsetOrZero(1), u),
+            matrixOffsetB = lerpF(matrixOffsetOrZero(2), target.matrixOffsetOrZero(2), u),
             desaturation = lerpF(desaturation, target.desaturation, u),
             blackPoint = lerpF(blackPoint, target.blackPoint, u),
             whitePoint = lerpF(whitePoint, target.whitePoint, u)
@@ -346,7 +385,10 @@ data class LumenMatrix(
             matrixGb = lerpF(0f, matrixGb, u),
             matrixBr = lerpF(0f, matrixBr, u),
             matrixBg = lerpF(0f, matrixBg, u),
-            matrixBb = lerpF(1f, matrixBb, u)
+            matrixBb = lerpF(1f, matrixBb, u),
+            matrixOffsetR = matrixOffsetR * u,
+            matrixOffsetG = matrixOffsetG * u,
+            matrixOffsetB = matrixOffsetB * u
         )
     }
 
@@ -372,6 +414,14 @@ data class LumenMatrix(
                 0f, 0f, b
             )
         }
+
+    /** The matrix offset for [channel], or 0 when there is no colour matrix to carry it. */
+    private fun matrixOffsetOrZero(channel: Int): Float = when {
+        !hasColorMatrix -> 0f
+        channel == 0 -> matrixOffsetR
+        channel == 1 -> matrixOffsetG
+        else -> matrixOffsetB
+    }
 
     private fun lerpF(a: Float, b: Float, u: Float): Float = a + (b - a) * u
 

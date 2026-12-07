@@ -84,6 +84,14 @@ data class MatrixDto(
     val matrixBg: Float = 0f,
     val matrixBb: Float = 1f,
     /**
+     * [com.openlumen.engine.LumenMatrix.matrixOffsetR] and its two siblings.
+     * The direct-boot mirror needs them: Smart Dark without its offset would
+     * restore as a black screen.
+     */
+    val matrixOffsetR: Float = 0f,
+    val matrixOffsetG: Float = 0f,
+    val matrixOffsetB: Float = 0f,
+    /**
      * Name of the system colour-correction mode the matrix names, or null for
      * none. Carried as a string rather than the engine enum because core-prefs
      * does not depend on core-engine, and so that a mode written by a newer

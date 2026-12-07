@@ -10,6 +10,7 @@ OpenLumen は INTERNET 権限を要求しません。テレメトリー、リモ
 機能:
 
 * Night、Amber、Red、Salmon、Sepia、Grayscale、Deep Sleep、PWM Comfort と 3 種類の色覚調整プリセット
+* Smart Dark: 明るいページを暗くし、色はそのまま保ちます（SurfaceFlinger ドライバーのみ）
 * チャンネル別ガンマ付きのカスタム RGB 選択
 * 強度、減光、コントラスト、色温度の調整
 * 黒点と白点の調整。コントラストの後に適用されます（SurfaceFlinger ドライバーのみ）

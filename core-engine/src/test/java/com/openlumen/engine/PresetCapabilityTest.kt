@@ -37,8 +37,12 @@ class PresetCapabilityTest {
         // The rootless driver cannot take a matrix, so a preset that needs one
         // has to say which of AOSP's own modes stands in for it. Without this
         // the preset silently becomes a no-op there.
+        // Smart Dark (#34) is left out: it also needs an offset, which no
+        // system mode has, so it reports both losses instead. The test below
+        // covers it.
         val mixing = Presets.ALL.filter {
-            EngineCapability.COLOR_MATRIX in it.matrix.requiredCapabilities()
+            val needs = it.matrix.requiredCapabilities()
+            EngineCapability.COLOR_MATRIX in needs && EngineCapability.OFFSET !in needs
         }
 
         assertThat(mixing.map { it.key })
@@ -131,6 +135,34 @@ class PresetCapabilityTest {
         assertThat(Presets.PROTAN.withIntensity(1f).daltonizer)
             .isEqualTo(Daltonizer.PROTANOMALY)
         assertThat(Presets.PROTAN.withIntensity(0f).requiredCapabilities()).isEmpty()
+    }
+
+    @Test fun `smart dark tells every driver but the compositor what it cannot show`() {
+        val smartDark = Presets.byKey("smart_dark")!!.matrix
+
+        assertThat(smartDark.requiredCapabilities())
+            .containsExactly(EngineCapability.COLOR_MATRIX, EngineCapability.OFFSET)
+        assertThat(smartDark.unsupportedBy(SurfaceFlingerEngine().capabilities)).isEmpty()
+        for (caps in listOf(
+            KcalEngine().capabilities,
+            OverlayEngine().capabilities,
+            SecureSettingsEngine().capabilities
+        )) {
+            assertThat(smartDark.unsupportedBy(caps))
+                .containsExactly(EngineCapability.COLOR_MATRIX, EngineCapability.OFFSET)
+        }
+    }
+
+    @Test fun `only the presets that add an offset need one`() {
+        // Positive control for the test above: contrast's own offset is folded
+        // into the channel scales on the scalar drivers, so it must not mark
+        // every contrasted preset as unsupported.
+        assertThat(
+            Presets.ALL.filter { EngineCapability.OFFSET in it.matrix.requiredCapabilities() }
+                .map { it.key }
+        ).containsExactly("smart_dark")
+        assertThat(Presets.NIGHT.withContrast(1.5f).requiredCapabilities())
+            .doesNotContain(EngineCapability.OFFSET)
     }
 
     @Test fun `dim is the only thing a plain dimming preset needs`() {

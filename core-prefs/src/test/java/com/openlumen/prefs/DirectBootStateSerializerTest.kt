@@ -112,6 +112,56 @@ class DirectBootStateSerializerTest {
         assertThat(decoded.matrix.matrixBb).isEqualTo(-4f)
     }
 
+    @Test fun `smart dark keeps its offset through the mirror`() = runBlocking {
+        // #34. Without the offset the restored matrix sends every pixel to
+        // black or below, so a Locked Boot restore would show a black screen.
+        val smartDark = Preferences(activePresetKey = "smart_dark").effectiveMatrix()
+        val out = ByteArrayOutputStream()
+        DirectBootStateSerializer.writeTo(
+            DirectBootState(enabled = true, active = true, matrix = smartDark.toDto()),
+            out
+        )
+
+        val decoded = DirectBootStateSerializer.readFrom(ByteArrayInputStream(out.toByteArray()))
+        val restored = decoded.matrix.toMatrix()
+
+        assertThat(restored.hasMatrixOffset).isTrue()
+        assertThat(restored.toSurfaceFlinger16().toList())
+            .isEqualTo(smartDark.toSurfaceFlinger16().toList())
+    }
+
+    @Test fun `a broken matrix offset is clamped before persist`() = runBlocking {
+        val out = ByteArrayOutputStream()
+        DirectBootStateSerializer.writeTo(
+            DirectBootState(
+                matrix = MatrixDto(
+                    hasColorMatrix = true,
+                    matrixOffsetR = Float.NaN,
+                    matrixOffsetG = 99f,
+                    matrixOffsetB = Float.NEGATIVE_INFINITY
+                )
+            ),
+            out
+        )
+
+        val decoded = DirectBootStateSerializer.readFrom(ByteArrayInputStream(out.toByteArray()))
+
+        assertThat(decoded.matrix.matrixOffsetR).isEqualTo(0f)
+        assertThat(decoded.matrix.matrixOffsetG).isEqualTo(4f)
+        assertThat(decoded.matrix.matrixOffsetB).isEqualTo(0f)
+    }
+
+    @Test fun `a mirror written before the offset existed decodes with none`() = runBlocking {
+        val old = """{"schemaVersion":1,"enabled":true,"active":true,"engine":"Auto",""" +
+            """"matrix":{"hasColorMatrix":true,"matrixRr":0.2126},"amoledBlackClamp":false}"""
+
+        val decoded = DirectBootStateSerializer.readFrom(ByteArrayInputStream(old.toByteArray()))
+
+        assertThat(decoded.active).isTrue()
+        assertThat(decoded.matrix.matrixRr).isEqualTo(0.2126f)
+        assertThat(decoded.matrix.toMatrix().hasMatrixOffset).isFalse()
+    }
+
     @Test fun `a malformed correction mode name is dropped before persist`() = runBlocking {
         // The name is resolved against the engine's enum on the way out, which
         // already degrades an unknown value to none. This bounds the shape so

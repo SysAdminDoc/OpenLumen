@@ -73,6 +73,7 @@ import com.openlumen.engine.engines.SecureSettingsEngine
 import com.openlumen.prefs.effectiveMatrix
 import com.openlumen.service.driverTargets
 import com.openlumen.ui.components.nightLightClampFor
+import com.openlumen.presetDescriptionRes
 import com.openlumen.presetLabel
 import com.openlumen.prefs.MatrixDto
 import com.openlumen.prefs.NamedProfile
@@ -618,7 +619,8 @@ private fun PresetDetailPane(
             }
         }
 
-        if (m.hasColorMatrix) {
+        val description = presetDescriptionRes(entry.key)
+        if (description != null || m.hasColorMatrix) {
             item {
                 Card(
                     shape = MaterialTheme.shapes.medium,
@@ -627,7 +629,7 @@ private fun PresetDetailPane(
                     )
                 ) {
                     Text(
-                        text = stringResource(R.string.preset_detail_cvd),
+                        text = stringResource(description ?: R.string.preset_detail_cvd),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(16.dp)
                     )
@@ -685,7 +687,9 @@ private fun approximationReason(
     stringResource(R.string.preset_capability_dim)
         .takeIf { EngineCapability.SUB_MINIMUM_DIM in missing },
     stringResource(R.string.preset_capability_gamma)
-        .takeIf { EngineCapability.PER_CHANNEL_GAMMA in missing }
+        .takeIf { EngineCapability.PER_CHANNEL_GAMMA in missing },
+    stringResource(R.string.preset_capability_offset)
+        .takeIf { EngineCapability.OFFSET in missing }
 ).joinToString(stringResource(R.string.preset_capability_separator))
 
 @Composable

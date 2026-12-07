@@ -101,8 +101,9 @@ enum class EngineCapability {
     /**
      * Adding a fixed amount to each channel, and scaling one past its full
      * value: the affine part of the transform. The black and white points
-     * need it (#34). A driver without it can only scale each channel between
-     * off and full, so it leaves them out.
+     * need it (#34), and so does Smart Dark, which sends white to black. A
+     * driver without it can only scale each channel between off and full, so
+     * it leaves both out.
      */
     OFFSET
 }
@@ -117,7 +118,7 @@ fun LumenMatrix.requiredCapabilities(): Set<EngineCapability> = buildSet {
     if (effectiveDim > 0f) add(EngineCapability.SUB_MINIMUM_DIM)
     // Contrast's own offset is not counted: the scalar drivers fold it into
     // their channel scales and always have.
-    if (hasLevels) add(EngineCapability.OFFSET)
+    if (hasLevels || hasMatrixOffset) add(EngineCapability.OFFSET)
 }
 
 /**

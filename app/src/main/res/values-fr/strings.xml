@@ -71,6 +71,7 @@
     <string name="preset_name_salmon">Saumon</string>
     <string name="preset_name_sepia">Sepia</string>
     <string name="preset_name_gray">Niveaux de gris</string>
+    <string name="preset_name_smart_dark">Sombre intelligent</string>
     <string name="preset_name_deep">Sommeil profond</string>
     <string name="preset_name_pwm">Confort PWM</string>
     <string name="preset_name_protan">Protan</string>
@@ -86,10 +87,12 @@
     <string name="preset_detail_active">Actif</string>
     <string name="preset_detail_dim">Atténuation : %1$d%%</string>
     <string name="preset_detail_cvd">Ajustement de la vision des couleurs</string>
+    <string name="preset_desc_smart_dark">Assombrit les pages claires et garde les couleurs</string>
     <string name="preset_detail_approximated">Ce pilote ne peut pas reproduire %1$s, le préréglage est donc approximé. Choisissez un autre pilote dans l’onglet Pilote pour obtenir l’effet complet.</string>
     <string name="preset_capability_color_matrix">le mélange des couleurs entre canaux</string>
     <string name="preset_capability_dim">l’assombrissement sous le minimum de l’écran</string>
     <string name="preset_capability_gamma">le gamma par canal</string>
+    <string name="preset_capability_offset">le décalage de luminosité par canal</string>
     <string name="preset_capability_system_correction">le mélange de couleurs propre à OpenLumen, auquel la correction des couleurs du système se substitue</string>
     <string name="preset_capability_night_light_range">la chaleur hors de la plage de %1$d à %2$d K d’Éclairage nocturne (affichée à %3$d K)</string>
     <string name="preset_capability_separator">, </string>

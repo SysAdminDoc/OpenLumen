@@ -14,6 +14,7 @@ fun presetNameRes(key: String): Int? = when (key) {
     "salmon" -> R.string.preset_name_salmon
     "sepia" -> R.string.preset_name_sepia
     "gray" -> R.string.preset_name_gray
+    "smart_dark" -> R.string.preset_name_smart_dark
     "deep" -> R.string.preset_name_deep
     "pwm" -> R.string.preset_name_pwm
     "protan" -> R.string.preset_name_protan
@@ -24,6 +25,16 @@ fun presetNameRes(key: String): Int? = when (key) {
     // to something different. The Home card showed the raw key, the tile
     // showed "Custom", and the Presets screen showed "Custom RGB".
     "custom" -> R.string.presets_custom
+    else -> null
+}
+
+/**
+ * A one-line description for a preset whose name does not say what it does,
+ * shown in the Presets detail pane. Null for the rest.
+ */
+@StringRes
+fun presetDescriptionRes(key: String): Int? = when (key) {
+    "smart_dark" -> R.string.preset_desc_smart_dark
     else -> null
 }
 

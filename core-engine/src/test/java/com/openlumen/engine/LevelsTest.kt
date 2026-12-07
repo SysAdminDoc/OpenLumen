@@ -74,8 +74,10 @@ class LevelsTest {
         assertThat(night.hasLevels).isFalse()
 
         // Every preset, against the formula the compositor matrix used before
-        // levels existed: the transposed 3x3 and the clamped bias.
-        for (entry in Presets.ALL) {
+        // levels existed: the transposed 3x3 and the clamped bias. Smart Dark
+        // came later with an offset of its own, which SmartDarkPresetTest
+        // covers.
+        for (entry in Presets.ALL.filter { !it.matrix.hasMatrixOffset }) {
             val m = entry.matrix
             val r = m.surfaceRgbMatrix()
             val before = floatArrayOf(

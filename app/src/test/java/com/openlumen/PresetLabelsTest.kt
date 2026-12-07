@@ -27,4 +27,12 @@ class PresetLabelsTest {
     @Test fun `a key that names nothing still resolves to nothing`() {
         assertThat(presetNameRes("not-a-preset")).isNull()
     }
+
+    @Test fun `smart dark has a name and a line saying what it does`() {
+        // #34. "Smart Dark" alone does not say that it flips the page, so the
+        // detail pane shows a description in place of the colour vision line.
+        assertThat(presetNameRes("smart_dark")).isEqualTo(R.string.preset_name_smart_dark)
+        assertThat(presetDescriptionRes("smart_dark")).isEqualTo(R.string.preset_desc_smart_dark)
+        assertThat(presetDescriptionRes("protan")).isNull()
+    }
 }
