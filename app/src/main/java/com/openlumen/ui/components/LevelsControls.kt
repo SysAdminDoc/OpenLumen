@@ -73,6 +73,7 @@ internal fun LevelsControls(
     onLevelsChange: (blackPoint: Float, whitePoint: Float) -> Unit
 ) {
     val context = LocalContext.current
+    val resetDoneMessage = stringResource(R.string.home_levels_reset_done)
     var blackDraft by rememberSaveable { mutableFloatStateOf(blackPoint) }
     var whiteDraft by rememberSaveable { mutableFloatStateOf(whitePoint) }
     LaunchedEffect(blackPoint) { blackDraft = blackPoint }
@@ -99,11 +100,7 @@ internal fun LevelsControls(
             LumenTextButton(
                 onClick = {
                     commit(0f, 1f)
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.home_levels_reset_done),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Toast.makeText(context, resetDoneMessage, Toast.LENGTH_SHORT).show()
                 },
                 enabled = blackDraft != 0f || whiteDraft != 1f
             ) {
