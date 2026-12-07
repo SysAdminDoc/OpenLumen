@@ -3,6 +3,7 @@ package com.openlumen.viewmodel
 import com.openlumen.prefs.Preferences
 import com.openlumen.prefs.ScheduleDto
 import com.openlumen.prefs.ScheduleModeDto
+import com.openlumen.prefs.schedulePresetKeyOrNull
 import com.openlumen.schedule.isValidSolarLocation
 import kotlin.math.abs
 
@@ -78,6 +79,29 @@ internal fun Preferences.withDayFilter(enabled: Boolean, kelvin: Int, dim: Float
             dayFilter = enabled,
             dayKelvin = kelvin.coerceIn(ScheduleDto.DAY_KELVIN_MIN, ScheduleDto.DAY_KELVIN_MAX),
             dayDim = if (dim.isFinite()) dim.coerceIn(0f, ScheduleDto.DAY_DIM_MAX) else 0f
+        )
+    )
+
+/**
+ * The day filter's preset (#32), or null for its color temperature. The
+ * temperature and dim stay stored either way, so switching back finds them as
+ * they were. Off, or a key no preset answers to, is stored as null.
+ */
+internal fun Preferences.withDayPreset(key: String?): Preferences =
+    copy(schedule = schedule.copy(dayPresetKey = schedulePresetKeyOrNull(key)))
+
+/**
+ * The bedtime switch, its time and its preset in one write (#32), so turning
+ * it on keeps what the card is showing. Turning it off keeps the time and
+ * preset for next time.
+ */
+internal fun Preferences.withBedtime(enabled: Boolean, hour: Int, minute: Int, presetKey: String?): Preferences =
+    copy(
+        schedule = schedule.copy(
+            bedtimeFilter = enabled,
+            bedtimeHour = hour.coerceIn(0, 23),
+            bedtimeMinute = minute.coerceIn(0, 59),
+            bedtimePresetKey = schedulePresetKeyOrNull(presetKey)
         )
     )
 

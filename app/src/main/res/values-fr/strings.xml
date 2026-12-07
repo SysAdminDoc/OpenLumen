@@ -460,11 +460,20 @@
     <string name="schedule_progressive_end_intensity">Force en fin de nuit : %1$d %%</string>
     <string name="schedule_progressive_end_intensity_name">Force en fin de nuit</string>
     <string name="schedule_day_filter_title">Filtre en dehors de la programmation</string>
-    <string name="schedule_day_filter_body">Au lieu de s\'éteindre, garder une température de couleur plus légère le reste de la journée. Dans la programmation, votre préréglage prend le relais.</string>
+    <string name="schedule_day_filter_body">Au lieu de s\'éteindre, garder une température de couleur plus légère ou un autre préréglage le reste de la journée. Dans la programmation, votre préréglage habituel prend le relais.</string>
     <string name="night_light_range_preset">Ici, Éclairage nocturne ne va que de %1$d à %2$d K, donc %3$s s’affiche à %4$d K.</string>
     <string name="night_light_range_day">Ici, Éclairage nocturne ne va que de %1$d à %2$d K, donc le filtre en dehors de la programmation s’affiche à %3$d K.</string>
     <string name="schedule_day_filter_kelvin">Température de jour : %1$d K</string>
     <string name="schedule_day_filter_kelvin_name">Température de jour</string>
     <string name="schedule_day_filter_dim">Assombrissement de jour : %1$d %%</string>
     <string name="schedule_day_filter_dim_name">Assombrissement de jour</string>
+    <string name="schedule_day_filter_use_kelvin">Température de couleur</string>
+    <string name="schedule_day_filter_use_preset">Préréglage</string>
+    <string name="schedule_day_filter_preset_hint">Choisissez un préréglage. D\'ici là, la température de couleur reste active.</string>
+    <string name="schedule_bedtime_title">Préréglage du coucher</string>
+    <string name="schedule_bedtime_body">Plus tard dans la nuit, passer à un autre préréglage. Il reste actif jusqu\'à la fin de la programmation.</string>
+    <string name="schedule_bedtime_start">Commence à : %1$s</string>
+    <string name="schedule_bedtime_start_title">Le coucher commence à</string>
+    <string name="schedule_bedtime_preset_hint">Choisissez le préréglage à afficher au coucher.</string>
+    <string name="schedule_bedtime_outside">Votre programmation n\'est pas active à %1$s, donc le préréglage du coucher ne s\'affichera pas.</string>
 </resources>

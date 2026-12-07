@@ -34,7 +34,7 @@ Severity is OpenLumen's exposure, not Google's general severity. Sources: S127 (
 | **OTP filtering / CP2 PII restrictions** | None. We don't read SMS or contacts | N/A | S128 |
 | **Tightened FGS runtime budgets (Android 16+)** | Medium | Audit the smooth-transition ramp coroutine and document continued reliance on `specialUse` | S85 |
 | **`BroadcastReceiver` execution-time tightening (Android 16+)** | Low | Our receivers already finish in <1s, and `BootReceiver` uses `goAsync()` with an 8s cap | S85 |
-| **`setExactAndAllowWhileIdle` quotas (Android 16+)** | Medium | The schedule fires at most twice in 24h per mode. The quota is unlikely to bite, but verify on the first preview | S85 |
+| **`setExactAndAllowWhileIdle` quotas (Android 16+)** | Medium | The schedule fires twice in 24h per mode, three times with a bedtime preset. The quota is unlikely to bite, but verify on the first preview | S85 |
 | **Overlay alpha cap and untrusted-touch behavior** | Medium | Re-test on the Android 17 preview and update the threat model if anything moves | S26, S188 |
 | **Sensor framework batching changes** | Low | Our light-sensor listener already tolerates batched dispatches | S65 |
 | **Manifest-permission visibility lockdown** | Low | We deliberately ask for very few permissions, and none is flagged for restriction | S85 |

@@ -194,17 +194,14 @@ class LumenService : LifecycleService() {
         scheduleAlarms = ScheduleAlarmOrchestrator(
             context = this,
             logTag = tag,
-            // The progressive ramp needs a wake-up at each of its steps. Rather
-            // than a second alarm, or a ticker, the one alarm this class already
-            // owns fires at whichever comes first: the next schedule flip or the
-            // next step. Waking re-evaluates and reschedules, which is what the
-            // transition path already does.
+            // The progressive ramp needs a wake-up at each of its steps, and
+            // bedtime (#32) at its start. Rather than more alarms, or a ticker,
+            // the one alarm this class already owns fires at whichever comes
+            // first: the next schedule flip, bedtime or the next step. Waking
+            // re-evaluates and reschedules, which is what the transition path
+            // already does.
             nextTransitionProvider = { mode ->
-                val transition = com.openlumen.schedule.nextTransition(mode)
-                val step = latestPrefs.get()?.let { prefs ->
-                    nextProgressiveStep(prefs, mode, java.time.ZonedDateTime.now())
-                }
-                listOfNotNull(transition, step).minOrNull()
+                nextScheduleWake(latestPrefs.get(), mode, java.time.ZonedDateTime.now())
             }
         )
         lightSubscription = LightSensorSubscription(
@@ -766,24 +763,28 @@ class LumenService : LifecycleService() {
         reconcileExactAlarmPermission: Boolean = false
     ): Boolean {
         val mode = mapMode(p)
-        val scheduleActive = isActive(mode)
+        // One clock reading for the whole decision, so the window test, the
+        // bedtime test and the ramp cannot straddle a minute boundary.
+        val now = java.time.ZonedDateTime.now()
+        val scheduleActive = isActive(mode, now)
         val luxNow = lightSubscription.currentLuxOrNegative()
         val lightActive = ambientLightGate.update(
             enabled = p.lightSensorEnabled,
             thresholdLux = p.lightSensorLuxThreshold,
             lux = luxNow
         )
-        val phase = filterPhase(p, mode, scheduleActive, lightActive)
+        val phase = filterPhase(p, mode, scheduleActive, lightActive, now)
         val shouldBeActive = phase != FilterPhase.OFF
-        val matrix = phaseMatrix(p, phase)
-        // Day to evening and back is a schedule transition like off to on, so
-        // it fades; the gate alone would treat it as a slider move and jump.
+        val matrix = phaseMatrix(p, phase, now)
+        // Day to evening, evening to bedtime and back are schedule transitions
+        // like off to on, so they fade; the gate alone would treat them as a
+        // slider move and jump.
         val phaseChanged = filterPhaseTracker.changedTo(phase)
         directBootMirror.mirror(
             p,
             active = shouldBeActive,
             matrix = matrix,
-            upcoming = directBootSteps(p, mode)
+            upcoming = directBootSteps(p, mode, now)
         )
         engineController.applyIfNeeded(shouldBeActive, matrix, p.transitionDurationMs, ramp = phaseChanged)
         // Always reschedule — the next transition time depends on the current mode and clock.

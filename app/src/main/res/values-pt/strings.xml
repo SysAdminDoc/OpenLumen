@@ -460,11 +460,20 @@
     <string name="schedule_progressive_end_intensity">Intensidade de madrugada: %1$d %%</string>
     <string name="schedule_progressive_end_intensity_name">Intensidade de madrugada</string>
     <string name="schedule_day_filter_title">Filtro fora do agendamento</string>
-    <string name="schedule_day_filter_body">Em vez de desligar, mantém uma temperatura de cor mais leve no resto do dia. Dentro do agendamento vale a sua predefinição.</string>
+    <string name="schedule_day_filter_body">Em vez de desligar, mantém uma temperatura de cor mais leve ou outra predefinição no resto do dia. Dentro do agendamento vale a sua predefinição de sempre.</string>
     <string name="night_light_range_preset">Aqui, a Luz noturna só vai de %1$d a %2$d K, por isso %3$s é mostrado a %4$d K.</string>
     <string name="night_light_range_day">Aqui, a Luz noturna só vai de %1$d a %2$d K, por isso o filtro fora do agendamento é mostrado a %3$d K.</string>
     <string name="schedule_day_filter_kelvin">Temperatura de dia: %1$d K</string>
     <string name="schedule_day_filter_kelvin_name">Temperatura de dia</string>
     <string name="schedule_day_filter_dim">Escurecimento de dia: %1$d %%</string>
     <string name="schedule_day_filter_dim_name">Escurecimento de dia</string>
+    <string name="schedule_day_filter_use_kelvin">Temperatura de cor</string>
+    <string name="schedule_day_filter_use_preset">Predefinição</string>
+    <string name="schedule_day_filter_preset_hint">Escolha uma predefinição. A temperatura de cor continua ativa até você escolher.</string>
+    <string name="schedule_bedtime_title">Predefinição para dormir</string>
+    <string name="schedule_bedtime_body">Mais tarde na noite, muda para outra predefinição. Ela fica até o agendamento terminar.</string>
+    <string name="schedule_bedtime_start">Começa às: %1$s</string>
+    <string name="schedule_bedtime_start_title">A hora de dormir começa às</string>
+    <string name="schedule_bedtime_preset_hint">Escolha a predefinição para a hora de dormir.</string>
+    <string name="schedule_bedtime_outside">Seu agendamento não está ativo às %1$s, então a predefinição para dormir não vai aparecer.</string>
 </resources>

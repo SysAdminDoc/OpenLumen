@@ -14,6 +14,17 @@ internal object PresetKeySanitizer {
     fun previous(key: String, knownKeys: Set<String>): String? =
         syntacticallyValid(key)?.takeIf { it in knownKeys }
 
+    /**
+     * The day or bedtime preset (#32). A key that no longer names a preset
+     * becomes null, which those phases read as "not chosen". Off is not a
+     * preset either phase can show.
+     */
+    fun schedulePhase(key: String?, knownKeys: Set<String>): String? =
+        key?.let(::syntacticallyValid)?.takeIf {
+            it != Preferences.OFF_PRESET_KEY &&
+                (it == Preferences.CUSTOM_PRESET_KEY || it in knownKeys)
+        }
+
     fun favorites(keys: List<String>, knownKeys: Set<String>): List<String> =
         keys.asSequence()
             .mapNotNull(::syntacticallyValid)

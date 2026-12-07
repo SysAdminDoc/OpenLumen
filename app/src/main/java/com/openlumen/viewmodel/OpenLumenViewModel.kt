@@ -334,6 +334,15 @@ class OpenLumenViewModel @Inject constructor(
         prefs.update { it.withDayFilter(enabled, kelvin, dim) }
     }
 
+    override fun setDayPreset(key: String?) = viewModelScope.launch {
+        prefs.update { it.withDayPreset(key) }
+    }
+
+    override fun setBedtime(enabled: Boolean, hour: Int, minute: Int, presetKey: String?) =
+        viewModelScope.launch {
+            prefs.update { it.withBedtime(enabled, hour, minute, presetKey) }
+        }
+
     override fun setScheduleOffsets(sunsetMin: Int, sunriseMin: Int) = viewModelScope.launch {
         prefs.update {
             it.copy(schedule = it.schedule.copy(

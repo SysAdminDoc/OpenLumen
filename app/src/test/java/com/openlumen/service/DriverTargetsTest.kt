@@ -6,6 +6,8 @@ import com.openlumen.prefs.ScheduleDto
 import com.openlumen.prefs.ScheduleModeDto
 import com.openlumen.prefs.dayMatrix
 import com.openlumen.prefs.effectiveMatrix
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import org.junit.Test
 
 /**
@@ -82,5 +84,46 @@ class DriverTargetsTest {
         )
 
         assertThat(driverTargets(p)).containsExactly(p.effectiveMatrix())
+    }
+
+    // #32. The default fixed window runs from 10 PM to 7 AM.
+
+    private val noon = ZonedDateTime.of(2026, 11, 14, 12, 0, 0, 0, ZoneId.of("America/New_York"))
+
+    private fun withBedtime(p: Preferences, hour: Int) =
+        p.copy(schedule = p.schedule.copy(bedtimeFilter = true, bedtimeHour = hour, bedtimePresetKey = "red"))
+
+    @Test fun `the bedtime preset joins when it can show`() {
+        val p = withBedtime(prefs(), hour = 23)
+        val bedtime = p.copy(activePresetKey = "red").effectiveMatrix()
+
+        assertThat(driverTargets(p, noon)).containsExactly(p.effectiveMatrix(), bedtime).inOrder()
+        assertThat(bedtimeTarget(p, noon)).isEqualTo(bedtime)
+    }
+
+    @Test fun `a bedtime that never shows stays out`() {
+        val never = listOf(
+            prefs(),
+            withBedtime(prefs(), hour = 12),
+            withBedtime(prefs(mode = ScheduleModeDto.AlwaysOn), hour = 23),
+            withBedtime(prefs(presetKey = Preferences.OFF_PRESET_KEY), hour = 23)
+        )
+
+        for (p in never) {
+            assertThat(driverTargets(p, noon)).containsExactly(p.effectiveMatrix())
+            assertThat(bedtimeTarget(p, noon)).isNull()
+        }
+    }
+
+    @Test fun `the ramp adds the bedtime preset's far end too`() {
+        val p = withBedtime(prefs(progressive = true), hour = 23)
+        val bedtime = p.copy(activePresetKey = "red")
+
+        assertThat(driverTargets(p, noon)).containsExactly(
+            p.effectiveMatrix(),
+            p.copy(presetIntensity = 1f).effectiveMatrix(),
+            bedtime.effectiveMatrix(),
+            bedtime.copy(presetIntensity = 1f).effectiveMatrix()
+        ).inOrder()
     }
 }

@@ -47,6 +47,20 @@ internal fun sanitizeDayFilterFields(schedule: ScheduleDto): ScheduleDto = sched
     }
 )
 
+/**
+ * The day and bedtime preset picks and the bedtime time from a blob or an
+ * imported profile (#32). A preset that is gone (an older catalogue, a
+ * hand-edited file) goes back to null rather than reaching the matrix code,
+ * and the time is pulled into a real clock time.
+ */
+internal fun sanitizeSchedulePresetFields(schedule: ScheduleDto, knownKeys: Set<String>): ScheduleDto =
+    schedule.copy(
+        dayPresetKey = PresetKeySanitizer.schedulePhase(schedule.dayPresetKey, knownKeys),
+        bedtimeHour = schedule.bedtimeHour.coerceIn(0, 23),
+        bedtimeMinute = schedule.bedtimeMinute.coerceIn(0, 59),
+        bedtimePresetKey = PresetKeySanitizer.schedulePhase(schedule.bedtimePresetKey, knownKeys)
+    )
+
 internal fun sanitizeSolarTimezone(raw: String?): String? = raw
     ?.trim()
     ?.takeIf { it.isNotEmpty() }

@@ -457,11 +457,20 @@
     <string name="schedule_progressive_end_intensity">深夜の強さ: %1$d%%</string>
     <string name="schedule_progressive_end_intensity_name">深夜の強さ</string>
     <string name="schedule_day_filter_title">スケジュール外のフィルタ</string>
-    <string name="schedule_day_filter_body">オフにする代わりに、残りの時間は弱めの色温度を保ちます。スケジュール内ではプリセットが適用されます。</string>
+    <string name="schedule_day_filter_body">オフにする代わりに、残りの時間は弱めの色温度か別のプリセットを保ちます。スケジュール内ではいつものプリセットが適用されます。</string>
     <string name="night_light_range_preset">この端末の夜間モードは%1$d〜%2$d Kのみのため、%3$sは%4$d Kで表示されます。</string>
     <string name="night_light_range_day">この端末の夜間モードは%1$d〜%2$d Kのみのため、スケジュール外のフィルタは%3$d Kで表示されます。</string>
     <string name="schedule_day_filter_kelvin">日中の色温度: %1$d K</string>
     <string name="schedule_day_filter_kelvin_name">日中の色温度</string>
     <string name="schedule_day_filter_dim">日中の減光: %1$d%%</string>
     <string name="schedule_day_filter_dim_name">日中の減光</string>
+    <string name="schedule_day_filter_use_kelvin">色温度</string>
+    <string name="schedule_day_filter_use_preset">プリセット</string>
+    <string name="schedule_day_filter_preset_hint">プリセットを選んでください。選ぶまでは色温度のままです。</string>
+    <string name="schedule_bedtime_title">就寝時のプリセット</string>
+    <string name="schedule_bedtime_body">夜遅くに別のプリセットに切り替えます。スケジュールが終わるまで続きます。</string>
+    <string name="schedule_bedtime_start">開始時刻: %1$s</string>
+    <string name="schedule_bedtime_start_title">就寝時の開始時刻</string>
+    <string name="schedule_bedtime_preset_hint">就寝時に表示するプリセットを選んでください。</string>
+    <string name="schedule_bedtime_outside">%1$sはスケジュールの時間外のため、就寝時のプリセットは表示されません。</string>
 </resources>

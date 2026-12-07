@@ -115,7 +115,9 @@ Two pure functions are the public surface:
 - `isActive(mode, now, zone): Boolean` answers whether the filter is supposed to be on right now.
 - `nextTransition(mode, now, zone): ZonedDateTime?` says when the next state flip is. It returns `null` for `AlwaysOn` / `AlwaysOff` / degenerate fixed windows.
 
-`LumenService` uses `isActive` for the current apply decision. `ScheduleAlarmOrchestrator` uses `nextTransition` to set the next `AlarmManager` alarm.
+`LumenService` uses `isActive` for the current apply decision. `ScheduleAlarmOrchestrator` sets the next `AlarmManager` alarm from `nextScheduleWake()` in `app/.../service/ScheduleDecision.kt`, which is the earliest of `nextTransition`, the next progressive intensity step and the next bedtime start. Clock and time zone changes re-run it, so a bedtime alarm moves with the window edges.
+
+`filterPhase()` in the same file turns that decision into one of four phases. `OFF` and `NIGHT` are the plain off and on states. `DAY` is the optional day filter outside the window, drawn either from a colour temperature or from a preset (`ScheduleDto.dayPresetKey`) through the normal preset pipeline, with the day dim in place of the main dim. `BEDTIME` swaps in `bedtimePresetKey` from `bedtimeHour:bedtimeMinute` on the phone's clock until the window closes. It only applies to `FixedTime` and `Solar`, and only when that time falls inside the window that's open, so a bedtime set outside the window never shows. A preset key that no longer resolves is dropped to `null` when preferences are read, and the phase falls back to Kelvin or `NIGHT`.
 
 ## Persistence
 

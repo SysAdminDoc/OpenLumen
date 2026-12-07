@@ -473,11 +473,20 @@
     <string name="schedule_progressive_end_intensity">Late-night strength: %1$d%%</string>
     <string name="schedule_progressive_end_intensity_name">Late-night strength</string>
     <string name="schedule_day_filter_title">Filter outside the schedule</string>
-    <string name="schedule_day_filter_body">Instead of switching off, keep a lighter color temperature for the rest of the day. Your preset takes over inside the schedule.</string>
+    <string name="schedule_day_filter_body">Instead of switching off, keep a lighter color temperature or a different preset for the rest of the day. Your usual preset takes over inside the schedule.</string>
     <string name="night_light_range_preset">Night Light here only goes from %1$d to %2$d K, so %3$s shows at %4$d K.</string>
     <string name="night_light_range_day">Night Light here only goes from %1$d to %2$d K, so the filter outside the schedule shows at %3$d K.</string>
     <string name="schedule_day_filter_kelvin">Day temperature: %1$d K</string>
     <string name="schedule_day_filter_kelvin_name">Day temperature</string>
     <string name="schedule_day_filter_dim">Day dim: %1$d%%</string>
     <string name="schedule_day_filter_dim_name">Day dim</string>
+    <string name="schedule_day_filter_use_kelvin">Color temperature</string>
+    <string name="schedule_day_filter_use_preset">Preset</string>
+    <string name="schedule_day_filter_preset_hint">Pick a preset. The color temperature stays on until you do.</string>
+    <string name="schedule_bedtime_title">Bedtime preset</string>
+    <string name="schedule_bedtime_body">Later in the night, switch to a different preset. It stays on until the schedule ends.</string>
+    <string name="schedule_bedtime_start">Starts at: %1$s</string>
+    <string name="schedule_bedtime_start_title">Bedtime starts at</string>
+    <string name="schedule_bedtime_preset_hint">Pick the preset to show at bedtime.</string>
+    <string name="schedule_bedtime_outside">Your schedule isn\'t on at %1$s, so the bedtime preset won\'t show.</string>
 </resources>

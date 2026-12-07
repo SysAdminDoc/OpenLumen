@@ -101,4 +101,39 @@ class ScheduleSanitizerTest {
 
         assertThat(sanitizeDayFilterFields(schedule)).isEqualTo(schedule)
     }
+
+    private val known = setOf("night", "amber", "off")
+
+    @Test fun `day and bedtime picks that still exist are kept`() {
+        val schedule = ScheduleDto(
+            dayPresetKey = "amber",
+            bedtimeFilter = true,
+            bedtimeHour = 23,
+            bedtimeMinute = 30,
+            bedtimePresetKey = Preferences.CUSTOM_PRESET_KEY
+        )
+
+        assertThat(sanitizeSchedulePresetFields(schedule, known)).isEqualTo(schedule)
+    }
+
+    @Test fun `day and bedtime picks that are gone become null`() {
+        val clean = sanitizeSchedulePresetFields(
+            ScheduleDto(dayPresetKey = "removed-preset", bedtimeFilter = true, bedtimePresetKey = "off"),
+            known
+        )
+
+        assertThat(clean.dayPresetKey).isNull()
+        assertThat(clean.bedtimePresetKey).isNull()
+        assertThat(clean.bedtimeFilter).isTrue()
+    }
+
+    @Test fun `a bedtime outside the clock is pulled onto it`() {
+        val high = sanitizeSchedulePresetFields(ScheduleDto(bedtimeHour = 31, bedtimeMinute = 75), known)
+        val low = sanitizeSchedulePresetFields(ScheduleDto(bedtimeHour = -2, bedtimeMinute = -4), known)
+
+        assertThat(high.bedtimeHour).isEqualTo(23)
+        assertThat(high.bedtimeMinute).isEqualTo(59)
+        assertThat(low.bedtimeHour).isEqualTo(0)
+        assertThat(low.bedtimeMinute).isEqualTo(0)
+    }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,8 +37,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale as ComposeLocale
 import androidx.compose.ui.res.stringResource
@@ -49,17 +52,23 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.openlumen.R
+import com.openlumen.engine.Presets
 import com.openlumen.external.ExternalIntentResult
+import com.openlumen.prefs.Preferences
 import com.openlumen.prefs.ScheduleDto
 import com.openlumen.prefs.ScheduleModeDto
+import com.openlumen.presetLabel
 import com.openlumen.schedule.isValidFixedTimeWindow
 import com.openlumen.schedule.isValidSolarLocation
 import com.openlumen.service.ExactAlarmAccess
+import com.openlumen.service.bedtimeFitsSchedule
+import com.openlumen.service.bedtimeTarget
 import com.openlumen.service.dayFilterTarget
 import com.openlumen.ui.components.nightLightClampFor
 import com.openlumen.ui.components.PreferencesPlaceholder
 import com.openlumen.ui.components.LightSensorCard
 import com.openlumen.ui.components.LumenButton
+import com.openlumen.ui.components.LumenFilterChip
 import com.openlumen.ui.components.LocationEntryDialog
 import com.openlumen.ui.components.LumenOutlinedButton
 import com.openlumen.ui.components.LumenSwitch
@@ -110,6 +119,7 @@ fun ScheduleScreen(
     // saving it should also select the mode the user tapped.
     var selectSolarAfterLocation by rememberSaveable { mutableStateOf(false) }
     var showProgressiveEndPicker by rememberSaveable { mutableStateOf(false) }
+    var showBedtimePicker by rememberSaveable { mutableStateOf(false) }
     var equalFixedTimesError by rememberSaveable { mutableStateOf(false) }
     var exactAlarmSettingsError by rememberSaveable { mutableStateOf(false) }
     var sunsetOffsetDraft by remember {
@@ -553,6 +563,110 @@ fun ScheduleScreen(
             }
         }
 
+        // #32. A second preset from a bedtime until the window closes. Only
+        // the two modes with an opening moment have a "later in the night",
+        // the same ones the progressive ramp is offered for.
+        if (
+            prefs.schedule.mode == ScheduleModeDto.Solar ||
+            prefs.schedule.mode == ScheduleModeDto.FixedTime
+        ) {
+            val bedtime = prefs.schedule
+            val bedtimeText = formatScheduleTime(bedtime.bedtimeHour, bedtime.bedtimeMinute, use24Hour, locale)
+            val saveBedtime = { enabled: Boolean, presetKey: String? ->
+                vm.setBedtime(enabled, bedtime.bedtimeHour, bedtime.bedtimeMinute, presetKey)
+            }
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().toggleable(
+                            value = bedtime.bedtimeFilter,
+                            role = Role.Switch,
+                            onValueChange = { on -> saveBedtime(on, bedtime.bedtimePresetKey) }
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.schedule_bedtime_title),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                stringResource(R.string.schedule_bedtime_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        LumenSwitch(
+                            checked = bedtime.bedtimeFilter,
+                            onCheckedChange = null
+                        )
+                    }
+                    if (bedtime.bedtimeFilter) {
+                        Spacer(Modifier.height(8.dp))
+                        LumenOutlinedButton(
+                            onClick = { showBedtimePicker = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.schedule_bedtime_start, bedtimeText))
+                        }
+                        if (!bedtimeFitsSchedule(prefs)) {
+                            // Polite live region: it appears right after the
+                            // time picker closes, where TalkBack is not looking.
+                            Text(
+                                stringResource(R.string.schedule_bedtime_outside, bedtimeText),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        if (bedtime.bedtimePresetKey == null) {
+                            Text(
+                                stringResource(R.string.schedule_bedtime_preset_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        SchedulePresetChips(
+                            prefs = prefs,
+                            selectedKey = bedtime.bedtimePresetKey,
+                            onSelect = { saveBedtime(true, it) }
+                        )
+                        // C364: the bedtime preset on the driver these
+                        // settings would run on, like the evening one on Home.
+                        val bedtimeKey = bedtime.bedtimePresetKey
+                        if (bedtimeKey != null) {
+                            val bedtimeLabel = presetLabel(
+                                key = bedtimeKey,
+                                fallback = Presets.byKey(bedtimeKey)?.displayName ?: bedtimeKey,
+                                override = prefs.presetNameOverrides[bedtimeKey]
+                            )
+                            bedtimeTarget(prefs)
+                                ?.let { nightLightClampFor(prefs, probes, it) }
+                                ?.let { clamp ->
+                                    Text(
+                                        stringResource(
+                                            R.string.night_light_range_preset,
+                                            clamp.range.first,
+                                            clamp.range.last,
+                                            bedtimeLabel,
+                                            clamp.shownKelvin
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                        }
+                    }
+                }
+            }
+        }
+
         // Outside the window the filter used to switch off. The day filter
         // keeps a lighter temperature there instead, so the evening preset
         // and the day temperature hand over at the schedule's own boundaries
@@ -603,26 +717,64 @@ fun ScheduleScreen(
                         )
                     }
                     if (prefs.schedule.dayFilter) {
-                        val kelvinLabel = stringResource(
-                            R.string.schedule_day_filter_kelvin,
-                            dayKelvin.roundToInt()
-                        )
+                        // #32. The day can show a preset instead of a plain
+                        // temperature. Choosing Preset only opens the picker:
+                        // the temperature stays on screen until a preset is
+                        // picked, so the choice never leaves the day blank.
+                        val storedPreset = prefs.schedule.dayPresetKey
+                        var dayUsesPreset by rememberSaveable(storedPreset != null) {
+                            mutableStateOf(storedPreset != null)
+                        }
                         Spacer(Modifier.height(8.dp))
-                        Text(kelvinLabel, style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.clearAndSetSemantics {})
-                        Slider(
-                            value = dayKelvin,
-                            onValueChange = { dayKelvin = (it / 100f).roundToInt() * 100f },
-                            onValueChangeFinished = { saveDay(true) },
-                            valueRange = ScheduleDto.DAY_KELVIN_MIN.toFloat()..ScheduleDto.DAY_KELVIN_MAX.toFloat(),
-                            steps = (ScheduleDto.DAY_KELVIN_MAX - ScheduleDto.DAY_KELVIN_MIN) / 100 - 1,
-                            modifier = Modifier.labeledSliderSemantics(
-                                name = stringResource(R.string.schedule_day_filter_kelvin_name),
-                                valueDescription = kelvinLabel
-                            ),
-                            colors = lumenSliderColors()
-                        )
-                        // C364: the temperature as the slider stands, on the
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LumenFilterChip(
+                                selected = !dayUsesPreset,
+                                onClick = {
+                                    dayUsesPreset = false
+                                    if (storedPreset != null) vm.setDayPreset(null)
+                                },
+                                label = { Text(stringResource(R.string.schedule_day_filter_use_kelvin)) }
+                            )
+                            LumenFilterChip(
+                                selected = dayUsesPreset,
+                                onClick = { dayUsesPreset = true },
+                                label = { Text(stringResource(R.string.schedule_day_filter_use_preset)) }
+                            )
+                        }
+                        if (dayUsesPreset) {
+                            if (storedPreset == null) {
+                                Text(
+                                    stringResource(R.string.schedule_day_filter_preset_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            SchedulePresetChips(
+                                prefs = prefs,
+                                selectedKey = storedPreset,
+                                onSelect = { vm.setDayPreset(it) }
+                            )
+                        } else {
+                            val kelvinLabel = stringResource(
+                                R.string.schedule_day_filter_kelvin,
+                                dayKelvin.roundToInt()
+                            )
+                            Text(kelvinLabel, style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.clearAndSetSemantics {})
+                            Slider(
+                                value = dayKelvin,
+                                onValueChange = { dayKelvin = (it / 100f).roundToInt() * 100f },
+                                onValueChangeFinished = { saveDay(true) },
+                                valueRange = ScheduleDto.DAY_KELVIN_MIN.toFloat()..ScheduleDto.DAY_KELVIN_MAX.toFloat(),
+                                steps = (ScheduleDto.DAY_KELVIN_MAX - ScheduleDto.DAY_KELVIN_MIN) / 100 - 1,
+                                modifier = Modifier.labeledSliderSemantics(
+                                    name = stringResource(R.string.schedule_day_filter_kelvin_name),
+                                    valueDescription = kelvinLabel
+                                ),
+                                colors = lumenSliderColors()
+                            )
+                        }
+                        // C364: the day's warmth as the card stands, on the
                         // driver those settings would run on.
                         val dayDraft = prefs.copy(
                             schedule = prefs.schedule.copy(dayKelvin = dayKelvin.roundToInt())
@@ -801,6 +953,24 @@ fun ScheduleScreen(
         )
     }
 
+    if (showBedtimePicker) {
+        TimePickerDialog(
+            title = stringResource(R.string.schedule_bedtime_start_title),
+            initialHour = prefs.schedule.bedtimeHour,
+            initialMinute = prefs.schedule.bedtimeMinute,
+            onDismiss = { showBedtimePicker = false },
+            onConfirm = { h, m ->
+                vm.setBedtime(
+                    enabled = true,
+                    hour = h,
+                    minute = m,
+                    presetKey = prefs.schedule.bedtimePresetKey
+                )
+                showBedtimePicker = false
+            }
+        )
+    }
+
     if (showStartPicker) {
         TimePickerDialog(
             title = stringResource(R.string.schedule_start),
@@ -936,6 +1106,39 @@ private fun SolarLocationWarningCard(onSetLocation: () -> Unit) {
             LumenButton(onClick = onSetLocation) {
                 Text(stringResource(R.string.schedule_set_location))
             }
+        }
+    }
+}
+
+/**
+ * The presets a day filter or a bedtime can show (#32), as chips: the
+ * catalogue in the Presets tab's order, then the custom color. Off is left
+ * out because a phase that shows Off is the schedule switching off, which the
+ * schedule already says. Names follow the Presets tab, renames included.
+ */
+@Composable
+private fun SchedulePresetChips(
+    prefs: Preferences,
+    selectedKey: String?,
+    onSelect: (String) -> Unit
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        val keys = Presets.ALL.map { it.key }.filter { it != Preferences.OFF_PRESET_KEY } +
+            Preferences.CUSTOM_PRESET_KEY
+        keys.forEach { key ->
+            LumenFilterChip(
+                selected = key == selectedKey,
+                onClick = { if (key != selectedKey) onSelect(key) },
+                label = {
+                    Text(
+                        presetLabel(
+                            key = key,
+                            fallback = Presets.byKey(key)?.displayName ?: key,
+                            override = prefs.presetNameOverrides[key]
+                        )
+                    )
+                }
+            )
         }
     }
 }

@@ -29,7 +29,7 @@ The last row is the honest one. An automation start can be refused, and that's w
 
 ## What never wakes the device
 
-- **The schedule's `nextTransition` clock.** Even though we use `AlarmManager.setExactAndAllowWhileIdle()`, the transitions fire at most twice a day (sunset + sunrise, or two fixed-time boundaries). Wake count is bounded by the schedule mode, not by app behavior.
+- **The schedule's `nextTransition` clock.** Even though we use `AlarmManager.setExactAndAllowWhileIdle()`, the transitions fire twice a day (sunset + sunrise, or two fixed-time boundaries), plus one at bedtime when a bedtime preset is set. Wake count is bounded by the schedule mode, not by app behavior.
 - **The light sensor.** When the ambient-light trigger is enabled, the service registers a `SensorManager.SENSOR_DELAY_NORMAL` listener (~5 Hz), but only while both `enabled` and `lightSensorEnabled` are true. The listener runs in the app's process. It doesn't hold a separate wake lock, and the sensor framework batches readings.
 - **Preference changes.** `PreferencesStore.flow` is collected in the service via a normal coroutine, and there's no scheduler involved. A preference write fires an emission immediately, not via an alarm.
 - **The QS tile / widget / notification button.** All of these route through `Intent` start-service calls. They don't hold wake locks.
@@ -37,7 +37,7 @@ The last row is the honest one. An automation start can be refused, and that's w
 
 ## What does (legitimately) wake the device
 
-- **Schedule transitions** via `AlarmManager.setExactAndAllowWhileIdle()`. One alarm per pending transition, replaced each time the transition is recomputed. A fixed-time schedule fires twice in 24h, and a solar schedule fires twice in 24h (sunset + sunrise). An `AlwaysOn` / `AlwaysOff` schedule fires zero times.
+- **Schedule transitions** via `AlarmManager.setExactAndAllowWhileIdle()`. One alarm per pending transition, replaced each time the transition is recomputed. A fixed-time schedule fires twice in 24h, and a solar schedule fires twice in 24h (sunset + sunrise). A bedtime preset adds one more alarm a night at its start time. An `AlwaysOn` / `AlwaysOff` schedule fires zero times.
 - **Boot completion** wakes the boot receiver, which decides whether to start the service. It fires once per device boot.
 - **Smooth-transition ramps** while the device is awake. The ramp runs on `lifecycleScope`, which is the service's own scope. It doesn't register an alarm and doesn't hold a wake lock.
 

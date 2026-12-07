@@ -450,7 +450,10 @@ class PreferencesStore(
         matrixBb = m.matrixBb.finiteIn(MATRIX_COEFF_MIN, MATRIX_COEFF_MAX, default = 1f)
     )
 
-    private fun sanitizeSchedule(s: ScheduleDto): ScheduleDto = normalizeEqualFixedTimeSchedule(sanitizeDayFilterFields(sanitizeAutoLocationFields(s.copy(
+    private fun sanitizeSchedule(s: ScheduleDto): ScheduleDto =
+        sanitizeSchedulePresetFields(sanitizeScheduleValues(s), knownPresetKeys)
+
+    private fun sanitizeScheduleValues(s: ScheduleDto): ScheduleDto = normalizeEqualFixedTimeSchedule(sanitizeDayFilterFields(sanitizeAutoLocationFields(s.copy(
         startHour = s.startHour.coerceIn(0, 23),
         startMinute = s.startMinute.coerceIn(0, 59),
         endHour = s.endHour.coerceIn(0, 23),

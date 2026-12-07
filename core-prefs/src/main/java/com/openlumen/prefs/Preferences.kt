@@ -149,7 +149,25 @@ data class ScheduleDto(
      */
     val dayFilter: Boolean = false,
     val dayKelvin: Int = DEFAULT_DAY_KELVIN,
-    val dayDim: Float = 0f
+    val dayDim: Float = 0f,
+
+    /**
+     * A preset for the day filter instead of [dayKelvin] (#32). Null keeps
+     * the plain colour temperature. A key that no longer names a preset reads
+     * as null, so the day falls back to the temperature rather than to nothing.
+     */
+    val dayPresetKey: String? = null,
+
+    /**
+     * Switch to [bedtimePresetKey] from [bedtimeHour]:[bedtimeMinute] until
+     * the schedule window closes (#32). Only the fixed and solar schedules
+     * have a window it can sit inside, and a time outside the window never
+     * shows. Additive with defaults, so an existing schedule decodes unchanged.
+     */
+    val bedtimeFilter: Boolean = false,
+    val bedtimeHour: Int = 23,
+    val bedtimeMinute: Int = 0,
+    val bedtimePresetKey: String? = null
 ) {
     companion object {
         const val DEFAULT_DAY_KELVIN = 4000

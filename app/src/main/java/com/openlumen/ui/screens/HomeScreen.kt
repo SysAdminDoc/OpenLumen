@@ -81,6 +81,7 @@ import com.openlumen.ui.components.nightLightClampFor
 import com.openlumen.engine.DriverProbe
 import com.openlumen.prefs.Preferences
 import com.openlumen.prefs.effectiveMatrix
+import com.openlumen.service.bedtimeTarget
 import com.openlumen.service.dayFilterTarget
 import com.openlumen.service.driverTargets
 import com.openlumen.ui.components.labeledSliderSemantics
@@ -786,8 +787,8 @@ private fun Context.findActivity(): Activity? = when (this) {
 /**
  * C364. When the System Night Light driver runs anyway (pinned, or Auto with
  * no overlay permission to fall back on), the system clamps every temperature
- * to its own range. This names the warmth it will actually show for the preset
- * and the day filter; with nothing clamped it draws nothing.
+ * to its own range. This names the warmth it will actually show for the preset,
+ * the bedtime preset and the day filter; with nothing clamped it draws nothing.
  */
 @Composable
 private fun NightLightRangeCard(
@@ -796,8 +797,16 @@ private fun NightLightRangeCard(
     presetLabel: String
 ) {
     val preset = nightLightClampFor(prefs, probes, prefs.effectiveMatrix())
+    val bedtime = bedtimeTarget(prefs)?.let { nightLightClampFor(prefs, probes, it) }
     val day = dayFilterTarget(prefs)?.let { nightLightClampFor(prefs, probes, it) }
-    if (preset == null && day == null) return
+    if (preset == null && bedtime == null && day == null) return
+    val bedtimeKey = prefs.schedule.bedtimePresetKey.orEmpty()
+    // Qualified: this function's own presetLabel parameter shadows the name.
+    val bedtimeLabel = com.openlumen.presetLabel(
+        key = bedtimeKey,
+        fallback = Presets.byKey(bedtimeKey)?.displayName ?: bedtimeKey,
+        override = prefs.presetNameOverrides[bedtimeKey]
+    )
     Card(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -814,6 +823,18 @@ private fun NightLightRangeCard(
                         it.range.first,
                         it.range.last,
                         presetLabel,
+                        it.shownKelvin
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            bedtime?.let {
+                Text(
+                    stringResource(
+                        R.string.night_light_range_preset,
+                        it.range.first,
+                        it.range.last,
+                        bedtimeLabel,
                         it.shownKelvin
                     ),
                     style = MaterialTheme.typography.bodyMedium

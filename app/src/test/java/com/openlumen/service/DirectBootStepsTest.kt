@@ -8,6 +8,7 @@ import com.openlumen.prefs.Preferences
 import com.openlumen.prefs.ScheduleDto
 import com.openlumen.prefs.ScheduleModeDto
 import com.openlumen.prefs.dayMatrix
+import com.openlumen.prefs.effectiveMatrix
 import com.openlumen.prefs.toDto
 import com.openlumen.schedule.SolarCalculator
 import java.time.ZoneId
@@ -136,5 +137,60 @@ class DirectBootStepsTest {
         assertThat(after.active).isTrue()
         assertThat(after.matrix).isEqualTo(p.dayMatrix().toDto())
         assertThat(after.upcoming.map { it.atEpochMs }).containsExactly(ms(at(27, 21, 0)))
+    }
+
+    // #32. Bedtime is a flip like the others, so a phone that reboots in the
+    // evening and stays locked past bedtime still changes preset.
+
+    private fun withBedtime(p: Preferences, hour: Int) =
+        p.copy(schedule = p.schedule.copy(bedtimeFilter = true, bedtimeHour = hour, bedtimeMinute = 0, bedtimePresetKey = "red"))
+
+    @Test fun `the mirror carries the bedtime flip`() {
+        val p = withBedtime(prefs(), hour = 23)
+        val mode = mapScheduleMode(p.schedule, nextAlarmAt = null)
+
+        val steps = directBootSteps(p, mode, now = at(26, 22, 0))
+
+        assertThat(steps.map { it.atEpochMs }).containsExactly(ms(at(26, 23, 0)), ms(at(27, 7, 0)))
+            .inOrder()
+        assertThat(steps[0].active).isTrue()
+        assertThat(steps[0].matrix).isEqualTo(p.copy(activePresetKey = "red").effectiveMatrix().toDto())
+        assertThat(steps[1].matrix).isEqualTo(p.dayMatrix().toDto())
+    }
+
+    @Test fun `a bedtime at the window opening is one step, not two`() {
+        val p = withBedtime(prefs(), hour = 21)
+        val mode = mapScheduleMode(p.schedule, nextAlarmAt = null)
+
+        val steps = directBootSteps(p, mode, now = at(26, 20, 0))
+
+        assertThat(steps.map { it.atEpochMs }).containsExactly(ms(at(26, 21, 0)), ms(at(27, 7, 0)))
+            .inOrder()
+        assertThat(steps[0].matrix).isEqualTo(p.copy(activePresetKey = "red").effectiveMatrix().toDto())
+    }
+
+    @Test fun `a solar schedule with a bedtime still mirrors one flip`() {
+        val p = withBedtime(
+            prefs(
+                schedule = ScheduleDto(
+                    mode = ScheduleModeDto.Solar,
+                    latitude = 54.35,
+                    longitude = 18.65,
+                    dayFilter = true,
+                    dayKelvin = 4000
+                )
+            ),
+            hour = 23
+        )
+        val mode = mapScheduleMode(p.schedule, nextAlarmAt = null)
+
+        val evening = directBootSteps(p, mode, now = at(27, 20, 0))
+        val late = directBootSteps(p, mode, now = at(27, 23, 30))
+
+        assertThat(evening).hasSize(1)
+        assertThat(evening[0].atEpochMs).isEqualTo(ms(at(27, 23, 0)))
+        assertThat(evening[0].matrix).isEqualTo(p.copy(activePresetKey = "red").effectiveMatrix().toDto())
+        assertThat(late).hasSize(1)
+        assertThat(late[0].matrix).isEqualTo(p.dayMatrix().toDto())
     }
 }

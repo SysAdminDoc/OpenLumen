@@ -96,6 +96,10 @@ interface OpenLumenScreenModel {
         selectSolar: Boolean
     ): Job = Job()
     fun setDayFilter(enabled: Boolean, kelvin: Int, dim: Float): Job = Job()
+    /** The day filter's preset, or null for its color temperature (#32). */
+    fun setDayPreset(key: String?): Job = Job()
+    /** The bedtime switch, time and preset in one write (#32). */
+    fun setBedtime(enabled: Boolean, hour: Int, minute: Int, presetKey: String?): Job = Job()
     fun reconcileExactAlarmPermission(): Job
     fun setLightSensor(enabled: Boolean, threshold: Float): Job
     fun setTransitionDuration(durationMs: Long): Job

@@ -7,10 +7,13 @@ import com.openlumen.prefs.DirectBootStep
 import com.openlumen.prefs.Preferences
 import com.openlumen.prefs.ScheduleDto
 import com.openlumen.prefs.ScheduleModeDto
+import com.openlumen.prefs.bedtimePreferences
 import com.openlumen.prefs.dayMatrix
 import com.openlumen.prefs.effectiveMatrix
+import com.openlumen.prefs.schedulePresetKeyOrNull
 import com.openlumen.prefs.toDto
 import com.openlumen.schedule.ScheduleMode
+import com.openlumen.schedule.activeWindowStart
 import com.openlumen.schedule.isActive
 import com.openlumen.schedule.isValidFixedTimeWindow
 import com.openlumen.schedule.isValidSolarLocation
@@ -18,6 +21,7 @@ import com.openlumen.schedule.nextTransition
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -81,27 +85,139 @@ enum class FilterPhase {
     /** The schedule window (or the light sensor): the user's preset. */
     NIGHT,
 
+    /**
+     * The rest of the schedule window from the bedtime the user set (#32):
+     * [com.openlumen.prefs.bedtimePreferences] through the same pipeline as
+     * [NIGHT]. Everywhere a phase is shown or mirrored it counts as on.
+     */
+    BEDTIME,
+
     /** Outside the window with the day filter on: [com.openlumen.prefs.dayMatrix]. */
     DAY
 }
 
 /**
- * [shouldFilterBeActive], plus the day filter for the hours it leaves off.
+ * [shouldFilterBeActive], plus the day filter for the hours it leaves off and
+ * the bedtime preset for the end of the window.
  *
  * The day filter only fills the gap of a schedule that has one. Always on has
  * no gap, and the Off preset and Always off are the user saying "not now",
  * which covers the day as well. A solar schedule without a usable location
  * maps to [ScheduleMode.AlwaysOff], so it never opens a window and must not be
  * read as "day forever" either.
+ *
+ * Bedtime only splits the schedule's own window. The light sensor bringing
+ * the preset on in a dark room during the day is not late in the night, so
+ * it gets the evening preset as before.
  */
 fun filterPhase(
     prefs: Preferences,
     mode: ScheduleMode,
     scheduleActive: Boolean,
-    lightActive: Boolean
+    lightActive: Boolean,
+    now: ZonedDateTime = ZonedDateTime.now()
 ): FilterPhase {
-    if (shouldFilterBeActive(prefs, scheduleActive, lightActive)) return FilterPhase.NIGHT
+    if (shouldFilterBeActive(prefs, scheduleActive, lightActive)) {
+        val bedtime = if (scheduleActive) bedtimeStartIn(prefs, mode, now) else null
+        return if (bedtime != null && !now.isBefore(bedtime)) FilterPhase.BEDTIME else FilterPhase.NIGHT
+    }
     return if (dayFilterCanShow(prefs, mode)) FilterPhase.DAY else FilterPhase.OFF
+}
+
+/**
+ * Whether these settings ask for a bedtime preset in [mode] (#32). Only the
+ * fixed and solar schedules have one: their window opens at a known moment,
+ * so "later in the night" means something. Always on has no evening to split,
+ * and until-next-alarm has no opening moment the schedule code can name (the
+ * progressive ramp skips it for the same reason). A solar schedule without a
+ * location maps to always off and never gets here.
+ */
+private fun bedtimeArmed(prefs: Preferences, mode: ScheduleMode): Boolean =
+    prefs.schedule.bedtimeFilter &&
+        schedulePresetKeyOrNull(prefs.schedule.bedtimePresetKey) != null &&
+        (mode is ScheduleMode.FixedTime || mode is ScheduleMode.Solar)
+
+/**
+ * When bedtime starts in the window open at [at], or null when bedtime is not
+ * armed, no window is open, or the bedtime falls outside this window. The
+ * answer can be earlier than [at]: bedtime has started already.
+ */
+private fun bedtimeStartIn(prefs: Preferences, mode: ScheduleMode, at: ZonedDateTime): ZonedDateTime? {
+    if (!bedtimeArmed(prefs, mode)) return null
+    val windowStart = activeWindowStart(mode, at) ?: return null
+    return bedtimeInWindow(prefs.schedule, mode, windowStart, at.zone)
+}
+
+/**
+ * The first bedtime at or after [windowStart] on the phone's clock in [zone],
+ * when it falls inside the window that opened then. A window from 8 PM to
+ * 7 AM takes 11 PM the same evening and 1 AM the next morning. Noon is
+ * outside it and gives null, so a bedtime the window never reaches never
+ * shows.
+ *
+ * The window start is compared to the minute. A solar window opens at sunset
+ * to the second, and a bedtime set on the sunset's minute should start with
+ * the window rather than wait a day.
+ */
+private fun bedtimeInWindow(
+    schedule: ScheduleDto,
+    mode: ScheduleMode,
+    windowStart: ZonedDateTime,
+    zone: ZoneId
+): ZonedDateTime? {
+    val opened = windowStart.withZoneSameInstant(zone)
+    val clock = opened
+        .withHour(schedule.bedtimeHour.coerceIn(0, 23))
+        .withMinute(schedule.bedtimeMinute.coerceIn(0, 59))
+        .withSecond(0)
+        .withNano(0)
+    val first = if (clock.isBefore(opened.truncatedTo(ChronoUnit.MINUTES))) clock.plusDays(1) else clock
+    val start = if (first.isBefore(opened)) opened else first
+    // A second in, as for the Locked Boot steps: a solar window is open only
+    // strictly after sunset. The same opening means the same night, and not
+    // the window that opens a day later.
+    return start.takeIf { activeWindowStart(mode, it.plusSeconds(1))?.isEqual(windowStart) == true }
+}
+
+/**
+ * The next bedtime start after [now], in the window open just after it.
+ * Only that window is looked at: when none is open, the window's own opening
+ * is the sooner flip, and the next look starts from there.
+ */
+private fun nextBedtimeStart(prefs: Preferences, mode: ScheduleMode, now: ZonedDateTime): ZonedDateTime? =
+    bedtimeStartIn(prefs, mode, now.plusSeconds(1))?.takeIf { it.isAfter(now) }
+
+/** The schedule's next flip after [now], bedtime included. */
+private fun nextScheduleFlip(prefs: Preferences, mode: ScheduleMode, now: ZonedDateTime): ZonedDateTime? =
+    listOfNotNull(nextTransition(mode, now), nextBedtimeStart(prefs, mode, now)).minOrNull()
+
+/**
+ * When the service's one schedule alarm fires next: the next flip, bedtime
+ * included, or the next step of the progressive ramp, whichever comes first.
+ * A clock, date or timezone change goes through the same reschedule as every
+ * other flip and asks again with the new clock, so bedtime moves with it.
+ */
+internal fun nextScheduleWake(prefs: Preferences?, mode: ScheduleMode, now: ZonedDateTime): ZonedDateTime? =
+    listOfNotNull(
+        nextTransition(mode, now),
+        prefs?.let { nextProgressiveStep(it, mode, now) },
+        prefs?.let { nextBedtimeStart(it, mode, now) }
+    ).minOrNull()
+
+/**
+ * Whether the bedtime set in [prefs] falls inside the schedule's window: the
+ * one open at [now], or the one that opens next. It does not look at whether
+ * bedtime is switched on, because the Schedule tab uses it to say plainly
+ * that a bedtime outside the window never shows. Only fixed and solar
+ * schedules have a bedtime, so every other mode answers false.
+ */
+fun bedtimeFitsSchedule(prefs: Preferences, now: ZonedDateTime = ZonedDateTime.now()): Boolean {
+    val mode = mapScheduleMode(prefs.schedule, nextAlarmAt = null)
+    if (mode !is ScheduleMode.FixedTime && mode !is ScheduleMode.Solar) return false
+    val windowStart = activeWindowStart(mode, now)
+        ?: nextTransition(mode, now)?.let { activeWindowStart(mode, it.plusSeconds(1)) }
+        ?: return false
+    return bedtimeInWindow(prefs.schedule, mode, windowStart, now.zone) != null
 }
 
 /** Whether [filterPhase] ever answers [FilterPhase.DAY] for these settings. */
@@ -124,14 +240,42 @@ private fun dayFilterCanShow(prefs: Preferences, mode: ScheduleMode): Boolean {
  * and warmth moves the same way along it, so both ends stand in for the ramp.
  * The far end only counts in the modes that run the ramp, the ones with an
  * opening moment ([progressiveIntensityAt] answers null for the rest).
+ *
+ * The bedtime preset (#32) counts when it can show tonight, both ends of the
+ * ramp included, because the ramp carries on past bedtime.
  */
-fun driverTargets(prefs: Preferences): List<LumenMatrix> = listOfNotNull(
-    prefs.effectiveMatrix(),
+fun driverTargets(prefs: Preferences, now: ZonedDateTime = ZonedDateTime.now()): List<LumenMatrix> =
+    listOfNotNull(
+        prefs.effectiveMatrix(),
+        rampEndTarget(prefs),
+        dayFilterTarget(prefs)
+    ) + listOfNotNull(
+        bedtimeTarget(prefs, now),
+        bedtimeShowing(prefs, now)?.let(::rampEndTarget)
+    )
+
+/** [prefs]'s preset at the far end of the progressive ramp, when the ramp runs. */
+private fun rampEndTarget(prefs: Preferences): LumenMatrix? =
     prefs.copy(presetIntensity = prefs.schedule.progressiveEndIntensity)
         .effectiveMatrix()
-        .takeIf { rampCanRun(prefs) },
-    dayFilterTarget(prefs)
-)
+        .takeIf { rampCanRun(prefs) }
+
+/**
+ * The preferences bedtime shows with, when these settings ever show it
+ * tonight: bedtime is on with a preset, the schedule has a bedtime, the
+ * bedtime falls inside its window, and the Off preset is not standing the
+ * filter down.
+ */
+private fun bedtimeShowing(prefs: Preferences, now: ZonedDateTime): Preferences? {
+    if (prefs.activePresetKey == Preferences.OFF_PRESET_KEY) return null
+    val mode = mapScheduleMode(prefs.schedule, nextAlarmAt = null)
+    if (!bedtimeArmed(prefs, mode) || !bedtimeFitsSchedule(prefs, now)) return null
+    return prefs.bedtimePreferences()
+}
+
+/** The bedtime preset's matrix when these settings ever show it, otherwise null. */
+fun bedtimeTarget(prefs: Preferences, now: ZonedDateTime = ZonedDateTime.now()): LumenMatrix? =
+    bedtimeShowing(prefs, now)?.effectiveMatrix()
 
 private fun rampCanRun(prefs: Preferences): Boolean {
     if (!prefs.schedule.progressiveIntensity) return false
@@ -157,6 +301,7 @@ fun dayFilterTarget(prefs: Preferences): LumenMatrix? =
  * The night side goes through `MatrixPreview.matrixFor`, which applies the
  * progressive ramp, so the service and the Home tab's readouts cannot disagree
  * about what is on screen (C61's blue-suppression indicator depends on it).
+ * Bedtime takes the same road with its own preset, ramp included.
  */
 fun phaseMatrix(
     prefs: Preferences,
@@ -164,6 +309,7 @@ fun phaseMatrix(
     now: ZonedDateTime = ZonedDateTime.now()
 ): LumenMatrix = when (phase) {
     FilterPhase.NIGHT -> MatrixPreview.matrixFor(prefs, now)
+    FilterPhase.BEDTIME -> MatrixPreview.matrixFor(prefs.bedtimePreferences() ?: prefs, now)
     FilterPhase.DAY -> prefs.dayMatrix()
     FilterPhase.OFF -> LumenMatrix.IDENTITY
 }
@@ -189,13 +335,17 @@ fun directBootStepCount(mode: ScheduleMode): Int =
  *
  * The light sensor is left out. It does not run before the first unlock, and
  * a reading taken now says nothing about the room at the next flip.
+ *
+ * Bedtime (#32) is a flip like the window's own edges. One that lands on the
+ * window's opening is a single step showing the bedtime preset, and a solar
+ * schedule still mirrors one step, whichever flip comes next.
  */
 fun directBootSteps(
     prefs: Preferences,
     mode: ScheduleMode,
     now: ZonedDateTime = ZonedDateTime.now(),
     count: Int = directBootStepCount(mode),
-    next: (ScheduleMode, ZonedDateTime) -> ZonedDateTime? = { m, at -> nextTransition(m, at) }
+    next: (ScheduleMode, ZonedDateTime) -> ZonedDateTime? = { m, at -> nextScheduleFlip(prefs, m, at) }
 ): List<DirectBootStep> {
     val steps = ArrayList<DirectBootStep>(count)
     var from = now
@@ -204,7 +354,7 @@ fun directBootSteps(
         // A second in: the boundary itself still belongs to the phase before
         // it for the solar schedule (strictly after sunset is night).
         val inside = at.plusSeconds(1)
-        val phase = filterPhase(prefs, mode, isActive(mode, inside), lightActive = false)
+        val phase = filterPhase(prefs, mode, isActive(mode, inside), lightActive = false, now = inside)
         val matrix = phaseMatrix(prefs, phase, inside)
         steps += DirectBootStep(
             atEpochMs = at.toInstant().toEpochMilli(),

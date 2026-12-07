@@ -460,11 +460,20 @@
     <string name="schedule_progressive_end_intensity">Intensidad de madrugada: %1$d %%</string>
     <string name="schedule_progressive_end_intensity_name">Intensidad de madrugada</string>
     <string name="schedule_day_filter_title">Filtro fuera de la programación</string>
-    <string name="schedule_day_filter_body">En lugar de apagarse, mantener una temperatura de color más suave el resto del día. Dentro de la programación se aplica tu ajuste.</string>
+    <string name="schedule_day_filter_body">En lugar de apagarse, mantener una temperatura de color más suave u otro ajuste el resto del día. Dentro de la programación se aplica tu ajuste habitual.</string>
     <string name="night_light_range_preset">Aquí Luz nocturna solo va de %1$d a %2$d K, así que %3$s se muestra a %4$d K.</string>
     <string name="night_light_range_day">Aquí Luz nocturna solo va de %1$d a %2$d K, así que el filtro fuera de la programación se muestra a %3$d K.</string>
     <string name="schedule_day_filter_kelvin">Temperatura de día: %1$d K</string>
     <string name="schedule_day_filter_kelvin_name">Temperatura de día</string>
     <string name="schedule_day_filter_dim">Atenuación de día: %1$d %%</string>
     <string name="schedule_day_filter_dim_name">Atenuación de día</string>
+    <string name="schedule_day_filter_use_kelvin">Temperatura de color</string>
+    <string name="schedule_day_filter_use_preset">Ajuste</string>
+    <string name="schedule_day_filter_preset_hint">Elige un ajuste. Hasta entonces se mantiene la temperatura de color.</string>
+    <string name="schedule_bedtime_title">Ajuste para dormir</string>
+    <string name="schedule_bedtime_body">Más tarde por la noche, cambiar a otro ajuste. Se mantiene hasta que termina la programación.</string>
+    <string name="schedule_bedtime_start">Empieza a las: %1$s</string>
+    <string name="schedule_bedtime_start_title">La hora de dormir empieza a las</string>
+    <string name="schedule_bedtime_preset_hint">Elige el ajuste que se muestra a la hora de dormir.</string>
+    <string name="schedule_bedtime_outside">Tu programación no está activa a las %1$s, así que el ajuste para dormir no se mostrará.</string>
 </resources>

@@ -237,6 +237,65 @@ class PersistedBlobDecodeTest {
         assertThat(profile.dayKelvin).isEqualTo(ScheduleDto.DAY_KELVIN_MAX)
     }
 
+    @Test fun `a schedule saved before the day preset and bedtime decodes with neither`() {
+        // #32 added five schedule fields. An existing schedule has to keep its
+        // color temperature by day and one preset all night.
+        seed(
+            """{"schemaVersion":3,"schedule":{"mode":"FixedTime","startHour":20,""" +
+                """"endHour":7,"dayFilter":true,"dayKelvin":5500}}"""
+        )
+
+        val schedule = runBlocking { store.flow.first() }.schedule
+
+        assertThat(schedule.dayFilter).isTrue()
+        assertThat(schedule.dayKelvin).isEqualTo(5500)
+        assertThat(schedule.dayPresetKey).isNull()
+        assertThat(schedule.bedtimeFilter).isFalse()
+        assertThat(schedule.bedtimeHour).isEqualTo(23)
+        assertThat(schedule.bedtimeMinute).isEqualTo(0)
+        assertThat(schedule.bedtimePresetKey).isNull()
+    }
+
+    @Test fun `day and bedtime picks from a hand-edited blob are checked on read`() {
+        seed(
+            """{"schemaVersion":3,"schedule":{"mode":"FixedTime","startHour":20,"endHour":7,""" +
+                """"dayFilter":true,"dayPresetKey":"amber","bedtimeFilter":true,"bedtimeHour":40,""" +
+                """"bedtimeMinute":99,"bedtimePresetKey":"removed-preset"}}"""
+        )
+
+        val schedule = runBlocking { store.flow.first() }.schedule
+
+        assertThat(schedule.dayPresetKey).isEqualTo("amber")
+        assertThat(schedule.bedtimeFilter).isTrue()
+        assertThat(schedule.bedtimeHour).isEqualTo(23)
+        assertThat(schedule.bedtimeMinute).isEqualTo(59)
+        assertThat(schedule.bedtimePresetKey).isNull()
+    }
+
+    @Test fun `a saved profile keeps its day and bedtime picks, minus any that are gone`() {
+        val late = ScheduleDto(
+            mode = ScheduleModeDto.FixedTime,
+            startHour = 20,
+            endHour = 7,
+            dayPresetKey = "removed-preset",
+            bedtimeFilter = true,
+            bedtimeHour = 1,
+            bedtimePresetKey = "amber"
+        )
+        runBlocking {
+            store.update { current -> Profiles.saveCurrentAs(current.copy(schedule = late), "Late") }
+        }
+
+        val loaded = runBlocking { store.flow.first() }
+        val profile = loaded.savedProfiles.single { it.name == "Late" }.snapshot.schedule
+
+        assertThat(profile.dayPresetKey).isNull()
+        assertThat(profile.bedtimeFilter).isTrue()
+        assertThat(profile.bedtimeHour).isEqualTo(1)
+        assertThat(profile.bedtimePresetKey).isEqualTo("amber")
+        assertThat(loaded.schedule.bedtimePresetKey).isEqualTo("amber")
+    }
+
     @Test fun `a good blob leaves no recovery record`() {
         // Positive control for the corruption case: the record has to come
         // from the failure, not from every read. Same store instance, so a
