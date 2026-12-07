@@ -331,7 +331,19 @@ data class Preferences(
      * Shizuku that applies them belong to this phone, so an export leaves the
      * map out and an import keeps the one already here.
      */
-    val appSaturation: Map<String, Int> = emptyMap()
+    val appSaturation: Map<String, Int> = emptyMap(),
+    /**
+     * Ask Android to keep the screen at its fastest refresh rate while the
+     * filter is on (issue #19). The service holds a one-pixel, fully
+     * transparent overlay window whose preferred display mode is the fastest
+     * one at the current resolution.
+     *
+     * Device-local like [appSaturation]: the rate belongs to this phone's
+     * screen and the cost lands on this phone's battery, so an export leaves
+     * it off and an import keeps the value already here. Blobs saved before
+     * the field existed decode as off.
+     */
+    val keepTopRefreshRate: Boolean = false
 ) {
     companion object {
         /**

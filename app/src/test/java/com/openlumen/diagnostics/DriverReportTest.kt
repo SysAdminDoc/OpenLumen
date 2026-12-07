@@ -61,6 +61,17 @@ class DriverReportTest {
     }
 
     @Test
+    fun `report says whether the refresh rate hold is asked for`() {
+        // #19. "The screen feels slower" starts with whether the switch is on.
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+
+        assertThat(DriverReport.build(context, Preferences(keepTopRefreshRate = true), emptyList()))
+            .contains("Keep top refresh rate: true\n")
+        assertThat(DriverReport.build(context, Preferences(), emptyList()))
+            .contains("Keep top refresh rate: false\n")
+    }
+
+    @Test
     fun `report says when Shizuku was not checked or not running`() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
 

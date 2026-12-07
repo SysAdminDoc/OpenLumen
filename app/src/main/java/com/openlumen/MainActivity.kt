@@ -103,12 +103,16 @@ class MainActivity : ComponentActivity() {
      * permission check. A service that is not running picks its driver
      * fresh when it starts, and starting one here would race the blocked
      * start and the restart above.
+     *
+     * The refresh rate hold (#19) needs the same permission whatever the
+     * driver, so a pinned driver is asked too while that switch is on.
      */
     private fun checkOverlayChoice() {
         if (!LumenService.running) return
         lifecycleScope.launch {
             val current = runCatching { prefs.flow.first() }.getOrNull() ?: return@launch
-            if (!current.enabled || current.engine != EngineKindDto.Auto || !LumenService.running) return@launch
+            val needsOverlay = current.engine == EngineKindDto.Auto || current.keepTopRefreshRate
+            if (!current.enabled || !needsOverlay || !LumenService.running) return@launch
             LumenServiceStarter.start(
                 this@MainActivity,
                 Intent(this@MainActivity, LumenService::class.java).setAction(LumenService.ACTION_CHECK_OVERLAY),

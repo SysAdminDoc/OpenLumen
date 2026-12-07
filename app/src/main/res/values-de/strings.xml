@@ -206,6 +206,10 @@
     <string name="app_saturation_picker_missing">Auf diesem Telefon gibt es keine App-Auswahl, die OpenLumen öffnen kann.</string>
     <string name="app_saturation_remove_named">%1$s wieder in voller Farbe zeigen</string>
     <string name="app_saturation_level_named">Farbe von %1$s</string>
+    <string name="driver_top_refresh_title">Höchste Bildwiederholrate halten</string>
+    <string name="driver_top_refresh_body">Bittet Android, den Bildschirm bei %1$d Hz zu halten, solange OpenLumen an ist. Das braucht mehr Akku. Energiesparmodus und die Einstellung des Telefons für flüssige Bewegungen haben weiter Vorrang, und eine App, die eine niedrigere Rate möchte, bekommt sie dann eventuell nicht.</string>
+    <string name="driver_top_refresh_single">Dieser Bildschirm hat nur eine Bildwiederholrate (%1$d Hz), es gibt also nichts Schnelleres zu halten.</string>
+    <string name="driver_top_refresh_needs_overlay">Dafür muss die Anzeige über anderen Apps erlaubt sein. OpenLumen fragt die Rate über ein winziges, unsichtbares Fenster an.</string>
     <string name="driver_copy_report">Bericht kopieren</string>
     <string name="driver_share_report">Bericht teilen</string>
     <string name="driver_report_subject">OpenLumen Treiberbericht</string>

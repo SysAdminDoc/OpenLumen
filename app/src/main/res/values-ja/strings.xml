@@ -206,6 +206,10 @@
     <string name="app_saturation_picker_missing">この端末には OpenLumen が開けるアプリ選択画面がありません。</string>
     <string name="app_saturation_remove_named">%1$s の色を元に戻す</string>
     <string name="app_saturation_level_named">%1$s の色</string>
+    <string name="driver_top_refresh_title">最高のリフレッシュレートを保つ</string>
+    <string name="driver_top_refresh_body">OpenLumen がオンの間、画面を %1$d Hz に保つよう Android に求めるため、電池の消費が増えます。省電力モードと端末のなめらかな表示の設定が引き続き優先され、低いレートを求めるアプリはそのレートにならないことがあります。</string>
+    <string name="driver_top_refresh_single">この画面のリフレッシュレートは 1 つだけ（%1$d Hz）なので、保つべき速いレートはありません。</string>
+    <string name="driver_top_refresh_needs_overlay">他のアプリの上に表示する許可が必要です。OpenLumen は見えない小さなウィンドウを通じてレートを求めます。</string>
     <string name="driver_copy_report">レポートをコピー</string>
     <string name="driver_share_report">レポートを共有</string>
     <string name="driver_report_subject">OpenLumen ドライバーレポート</string>

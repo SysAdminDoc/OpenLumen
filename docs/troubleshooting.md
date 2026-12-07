@@ -170,6 +170,8 @@ OpenLumen doesn't poll. The service is a foreground service (which keeps it aliv
 - The light sensor uses `SensorManager` with `SENSOR_DELAY_NORMAL` (~5 Hz) and only when the ambient trigger is enabled.
 - The engine `apply()` runs only on a state change.
 
+One setting does cost battery on purpose. With **Keep the fastest refresh rate** on (Driver tab), the screen redraws at its top rate for as long as OpenLumen is on. Turn it off if you're comparing.
+
 If you see drain, it's almost certainly the screen-on time from longer display use, not OpenLumen's CPU. Verify with Android battery stats. The "Wakelock" attributable to OpenLumen should be 1% or less over a day. If it isn't, file a bug with the device, OS version, and the schedule mode you're using.
 
 ## "Profile import says 'invalid JSON'"
@@ -213,6 +215,14 @@ Android forgets these levels every time the phone restarts. Once Shizuku is runn
 
 The list stays on the phone. Profile exports leave it out, and the driver report only says how many apps are on it.
 
+## "The screen feels less smooth"
+
+Phones with a fast screen lower the refresh rate when the picture sits still, and when the app in front asks for a slower one. If you'd rather it stayed fast, turn on **Keep the fastest refresh rate** on the Driver tab. While OpenLumen is on (schedule off-hours included), it asks Android to keep the screen at its top rate for the current resolution. The card shows that rate, 120 Hz on many phones.
+
+It asks through a one-pixel window you can't see, so it needs **display over other apps**. Without that permission the card shows the button that opens the setting instead of the switch. A screen with only one refresh rate gets a greyed-out switch and a note saying so.
+
+Android treats it as a request. Battery saver, your phone's own smooth display or motion smoothness setting, and heat limits still come first, so the rate can still drop. While it's on, an app that asks for a slower rate (some video players do) may not get it. The screen redraws more often, which uses more battery. The setting stays on this phone. Profile exports leave it off, and imports don't change it.
+
 ## Backup and restore
 
 OpenLumen participates in Android Auto Backup and device-to-device transfer. A restore (or new-device setup from a backup) produces a working app with the user's last filter, schedule, and profile settings intact.
@@ -232,7 +242,7 @@ OpenLumen participates in Android Auto Backup and device-to-device transfer. A r
 
 After a restore, the filter starts in the `enabled` state it was saved in. If the restored preferences reference a driver that isn't available on the new device (e.g., KCAL on a non-Qualcomm SoC), Auto mode re-probes and picks the best available engine. The overlay permission and `WRITE_SECURE_SETTINGS` grant must be re-established on the new device.
 
-To manually export/import settings across devices without cloud backup, use About → Export profile / Import profile. The JSON export includes all preferences and saved profiles, except the few that only make sense on one phone, such as the automation token and the per-app color list. Crash and diagnostic logs are never included in exports.
+To manually export/import settings across devices without cloud backup, use About → Export profile / Import profile. The JSON export includes all preferences and saved profiles, except the few that only make sense on one phone, such as the automation token, the per-app color list and the refresh rate switch. Crash and diagnostic logs are never included in exports.
 
 ## Reporting a bug
 

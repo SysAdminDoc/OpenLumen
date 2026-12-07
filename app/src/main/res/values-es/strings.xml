@@ -206,6 +206,10 @@
     <string name="app_saturation_picker_missing">Este teléfono no tiene un selector de aplicaciones que OpenLumen pueda abrir.</string>
     <string name="app_saturation_remove_named">Devolver a %1$s su color completo</string>
     <string name="app_saturation_level_named">Color de %1$s</string>
+    <string name="driver_top_refresh_title">Mantener la frecuencia de actualización más alta</string>
+    <string name="driver_top_refresh_body">Pide a Android que mantenga la pantalla a %1$d Hz mientras OpenLumen está activado, lo que gasta más batería. El ahorro de batería y el ajuste de fluidez del propio teléfono siguen teniendo prioridad, y una aplicación que pida una frecuencia más baja puede no conseguirla.</string>
+    <string name="driver_top_refresh_single">Esta pantalla tiene una sola frecuencia de actualización (%1$d Hz), así que no hay nada más rápido que mantener.</string>
+    <string name="driver_top_refresh_needs_overlay">Necesita el permiso para mostrar sobre otras aplicaciones. OpenLumen pide la frecuencia mediante una ventana diminuta que no se ve.</string>
     <string name="driver_copy_report">Copiar informe</string>
     <string name="driver_share_report">Compartir informe</string>
     <string name="driver_report_subject">Informe de controladores de OpenLumen</string>

@@ -161,7 +161,10 @@ class PreferencesStore(
                 secureRowsReleased = emptyList(),
                 // C287: which apps are gray here, and the Shizuku that keeps
                 // them gray, belong to this phone.
-                appSaturation = emptyMap()
+                appSaturation = emptyMap(),
+                // #19: the refresh hold costs this phone's battery, and
+                // another phone's screen may not have the same rates.
+                keepTopRefreshRate = false
             )
             val body = json.encodeToString(Preferences.serializer(), current)
             context.contentResolver.openOutputStream(uri, "wt").use { out ->
@@ -401,7 +404,10 @@ class PreferencesStore(
                         secureRowsReleased = current.secureRowsReleased,
                         // C287: another phone's list names apps this one may
                         // not have, and nothing here applied them.
-                        appSaturation = current.appSaturation
+                        appSaturation = current.appSaturation,
+                        // #19: a file from another phone never turns on a
+                        // battery cost here.
+                        keepTopRefreshRate = current.keepTopRefreshRate
                     ),
                     enabled = current.enabled
                 ),

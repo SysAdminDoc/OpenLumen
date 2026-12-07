@@ -99,6 +99,7 @@ class LumenService : LifecycleService() {
     private var foregroundIgnoredLogged = false
     private lateinit var lightSubscription: LightSensorSubscription
     private lateinit var widgetBridge: WidgetBridge
+    private lateinit var refreshRateHold: RefreshRateHold
     private lateinit var systemColorWatcher: SystemColorSettingsWatcher
     private val filterReassert by lazy {
         FilterReassert(
@@ -234,6 +235,8 @@ class LumenService : LifecycleService() {
             }
         )
         widgetBridge = WidgetBridge(this, tag)
+        // #19: added from this context so the window lives and dies with the service.
+        refreshRateHold = RefreshRateHold(this, ::isUserUnlocked)
         systemColorWatcher = SystemColorSettingsWatcher(
             resolver = contentResolver,
             handler = Handler(Looper.getMainLooper()),
@@ -321,6 +324,9 @@ class LumenService : LifecycleService() {
                 }
             }
             ACTION_CHECK_OVERLAY -> lifecycleScope.launch {
+                // #19: the refresh hold needs the same permission, whatever
+                // the driver.
+                refreshRateHold.recheck()
                 // Auto's driver can change with no setting changing: a warm
                 // preset Night Light would clamp moves to the overlay once
                 // "display over other apps" is granted (C364). The controller
@@ -676,6 +682,9 @@ class LumenService : LifecycleService() {
     private suspend fun handlePreferenceEmission(p: Preferences) {
         latestPrefs.set(p)
         lightSubscription.update(p.enabled && p.lightSensorEnabled)
+        // #19: held whenever the filter is on, off hours included, so the
+        // screen does not change speed when the schedule flips.
+        refreshRateHold.setWanted(p.enabled && p.keepTopRefreshRate)
         // Nudge installed widget instances only when fields they actually
         // render have changed. A slider drag (intensity / dim / gamma /
         // contrast / schedule offsets) is invisible to both widgets and
@@ -970,6 +979,7 @@ class LumenService : LifecycleService() {
             screenStateReceiverRegistered = false
         }
         systemColorWatcher.unregister()
+        refreshRateHold.release()
         filterReassert.cancel()
         inForeground = false
         running = false

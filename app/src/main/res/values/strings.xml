@@ -235,6 +235,12 @@
     <string name="app_saturation_picker_missing">This phone has no app picker OpenLumen can open.</string>
     <string name="app_saturation_remove_named">Give %1$s its full color back</string>
     <string name="app_saturation_level_named">%1$s color</string>
+    <!-- #19: keep the screen at its fastest refresh rate. Hz is a unit and
+         stays as is. -->
+    <string name="driver_top_refresh_title">Keep the fastest refresh rate</string>
+    <string name="driver_top_refresh_body">Asks Android to keep the screen at %1$d Hz while OpenLumen is on, which uses more battery. Battery saver and your phone\'s own smooth display setting still come first, and an app that wants a slower rate may not get it.</string>
+    <string name="driver_top_refresh_single">This screen has one refresh rate (%1$d Hz), so there\'s nothing faster to keep.</string>
+    <string name="driver_top_refresh_needs_overlay">This needs display over other apps. OpenLumen asks for the rate through a tiny window you can\'t see.</string>
     <string name="driver_copy_report">Copy report</string>
     <string name="driver_share_report">Share report</string>
     <string name="driver_report_subject">OpenLumen driver report</string>

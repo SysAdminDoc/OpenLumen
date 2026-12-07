@@ -206,6 +206,10 @@
     <string name="app_saturation_picker_missing">Este telefone não tem um seletor de apps que o OpenLumen consiga abrir.</string>
     <string name="app_saturation_remove_named">Devolver a cor total de %1$s</string>
     <string name="app_saturation_level_named">Cor de %1$s</string>
+    <string name="driver_top_refresh_title">Manter a taxa de atualização mais alta</string>
+    <string name="driver_top_refresh_body">Pede ao Android para manter a tela em %1$d Hz enquanto o OpenLumen estiver ligado, o que gasta mais bateria. A economia de bateria e a opção de fluidez do próprio telefone continuam tendo prioridade, e um app que pedir uma taxa menor pode não ser atendido.</string>
+    <string name="driver_top_refresh_single">Esta tela tem uma única taxa de atualização (%1$d Hz), então não há nada mais rápido para manter.</string>
+    <string name="driver_top_refresh_needs_overlay">Isso precisa da permissão de exibir sobre outros apps. O OpenLumen pede a taxa por uma janela minúscula que não aparece.</string>
     <string name="driver_copy_report">Copiar relatório</string>
     <string name="driver_share_report">Compartilhar relatório</string>
     <string name="driver_report_subject">Relatório de driver do OpenLumen</string>

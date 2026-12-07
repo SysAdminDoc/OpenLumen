@@ -18,6 +18,7 @@ import com.openlumen.prefs.ScheduleModeDto
 import com.openlumen.ui.OpenLumenRoot
 import com.openlumen.viewmodel.OpenLumenScreenModel
 import com.openlumen.viewmodel.OpenLumenViewModel
+import com.openlumen.viewmodel.RefreshRateUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -273,6 +274,11 @@ private class PreviewScreenModel(
     override val pendingImport: StateFlow<OpenLumenViewModel.PendingImport?> =
         _pendingImport.asStateFlow()
     override val preferencesLoaded: StateFlow<Boolean> = MutableStateFlow(loaded)
+    // A fixed 120 Hz screen with the permission granted, so the Driver
+    // capture shows the switch instead of whatever the host display reports.
+    override val refreshRate: StateFlow<RefreshRateUiState> = MutableStateFlow(
+        RefreshRateUiState(known = true, topHz = 120, canHold = true, overlayGranted = true)
+    )
 
     override fun setEnabled(enabled: Boolean) = Unit
     override fun selectPreset(key: String): Job = Job()

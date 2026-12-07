@@ -281,6 +281,7 @@ object DriverReport {
         // A count only: the report gets pasted into public issues, and the
         // package names would list apps the user has installed (C287).
         appendLine("Per-app saturation: ${prefs.appSaturation.size} app(s)")
+        appendLine("Keep top refresh rate: ${prefs.keepTopRefreshRate}")
         appendLine()
     }
 

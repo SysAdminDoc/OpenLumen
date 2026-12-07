@@ -49,7 +49,7 @@ class MainActivityFilterRestartTest {
         // The store and the service flags outlive the test class in this
         // JVM; a pinned driver or a "running" service left behind would
         // change what the next class's activity sends.
-        prefs.updateWhileLooping { it.copy(engine = EngineKindDto.Auto) }
+        prefs.updateWhileLooping { it.copy(engine = EngineKindDto.Auto, keepTopRefreshRate = false) }
         LumenService.resetForegroundStateForTest()
         DiagnosticsLog.clearTestWriter()
     }
@@ -170,6 +170,21 @@ class MainActivityFilterRestartTest {
         launch()
 
         assertThat(startActions(timeoutMs = 1_500)).doesNotContain(LumenService.ACTION_CHECK_OVERLAY)
+    }
+
+    @Test fun `a pinned driver is asked to look at the overlay while the refresh hold is on`() {
+        // #19. The hold's window needs "display over other apps" whatever
+        // the driver, and this check is how the service learns it changed.
+        ShadowSettings.setCanDrawOverlays(true)
+        prefs.updateWhileLooping {
+            it.copy(enabled = true, engine = EngineKindDto.Overlay, keepTopRefreshRate = true)
+        }
+        LumenService.markRunningForTest()
+
+        launch()
+
+        assertThat(startActions(timeoutMs = 2_000).count { it == LumenService.ACTION_CHECK_OVERLAY })
+            .isEqualTo(1)
     }
 
     @Test fun `a service that is not running is not started to look at the overlay`() {

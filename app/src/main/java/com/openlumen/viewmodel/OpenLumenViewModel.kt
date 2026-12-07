@@ -574,6 +574,21 @@ class OpenLumenViewModel @Inject constructor(
             }
         }
 
+    // #19: read on the main thread when the Driver tab comes to the front,
+    // since leaving for Settings is how both the permission and the screen's
+    // rates change. Read once up front too, so the card is composed with the
+    // rest of the tab instead of appearing a frame later and shifting it.
+    private val _refreshRate = MutableStateFlow(RefreshRateUiState.read(getApplication()))
+    override val refreshRate: StateFlow<RefreshRateUiState> = _refreshRate.asStateFlow()
+
+    override fun readRefreshRate() {
+        _refreshRate.value = RefreshRateUiState.read(getApplication())
+    }
+
+    override fun setKeepTopRefreshRate(keep: Boolean) = viewModelScope.launch {
+        prefs.update { it.copy(keepTopRefreshRate = keep) }
+    }
+
     private val _exportResult = MutableStateFlow<String?>(null)
     override val exportResult: StateFlow<String?> = _exportResult.asStateFlow()
 
