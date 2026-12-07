@@ -45,6 +45,16 @@ interface ColorEngine {
     suspend fun apply(context: Context, matrix: LumenMatrix): EngineResult
 
     /**
+     * Put [matrix] back on a display that may have lost it while this driver
+     * still believes it is applied: after the screen has been off, or after the
+     * system wrote its own transform over it.
+     *
+     * A plain [apply] is enough for most drivers. One whose backend ignores a
+     * value it already holds overrides this to force the write through.
+     */
+    suspend fun reassert(context: Context, matrix: LumenMatrix): EngineResult = apply(context, matrix)
+
+    /**
      * Restore the identity transform. Engines must be safe to call clear()
      * without prior apply().
      */

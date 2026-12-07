@@ -105,6 +105,33 @@ class SurfaceFlingerEngine : ColorEngine {
         }
     }
 
+    /**
+     * Send [matrix] so that it reaches the panel even though SurfaceFlinger
+     * already holds it.
+     *
+     * `SurfaceFlinger::updateColorMatrixLocked` compares the new matrix with
+     * the one it has and does nothing when they are equal, so repeating the
+     * committed target is a no-op all the way down. That is how a LineageOS
+     * 23.2 phone stayed untinted after every screen off and on (issue 32):
+     * the screen came back without the transform, and nothing the service
+     * sent afterwards counted as a change. See [buildReassertCommand] for
+     * what is sent instead.
+     */
+    override suspend fun reassert(context: Context, matrix: LumenMatrix): EngineResult = withContext(Dispatchers.IO) {
+        val code = ensureWorkingCode() ?: run {
+            Log.w(TAG, "reassert: no working SurfaceFlinger transaction code; tint will not be visible")
+            return@withContext EngineResult.Failure("no working SurfaceFlinger transaction code")
+        }
+        val res = Su.runCommand(buildReassertCommand(code, matrix))
+        invalidateOnFailure(res, code, "reassert")
+        if (isSuccessfulServiceCall(res)) {
+            if (matrix != LumenMatrix.IDENTITY) appliedNonIdentity = true
+            EngineResult.Success
+        } else {
+            EngineResult.Failure("SurfaceFlinger reassert failed for code $code")
+        }
+    }
+
     override suspend fun clear(context: Context): EngineResult = withContext(Dispatchers.IO) {
         // C256: a failed apply nulls workingCode via invalidateOnFailure, so
         // the state that most needs clearing is exactly the state where this
@@ -215,14 +242,45 @@ class SurfaceFlingerEngine : ColorEngine {
          */
         val CANDIDATE_CODES: IntArray = intArrayOf(1015)
 
-        internal fun buildServiceCallCommand(code: Int, matrix: LumenMatrix): String {
-            val m = matrix.toSurfaceFlinger16()
+        internal fun buildServiceCallCommand(code: Int, matrix: LumenMatrix): String =
+            buildServiceCallCommand(code, matrix.toSurfaceFlinger16())
+
+        private fun buildServiceCallCommand(code: Int, slots: FloatArray): String {
             val sb = StringBuilder("service call SurfaceFlinger ").append(code).append(" i32 1")
-            for (f in m) {
+            for (f in slots) {
                 val bits = f.toRawBits()
                 sb.append(" i32 ").append(bits)
             }
             return sb.toString()
+        }
+
+        /**
+         * How far the first matrix of a re-assert sits from the target, in the
+         * red gain. A fifth of a percent for a tenth of a second is far below
+         * anything a person can see.
+         */
+        internal const val REASSERT_NUDGE: Float = 1f / 512f
+
+        /**
+         * One `su` command that sends a matrix a hair away from [matrix], waits
+         * a few frames, then sends [matrix] itself.
+         *
+         * Both writes differ from what SurfaceFlinger holds, so each one sets
+         * its "colour matrix changed" flag and is handed to the display HAL
+         * again. The pause lets the first be composited before the second
+         * arrives, which matters for a HAL that itself skips a matrix equal to
+         * the last one it was given. It is one command so a root manager that
+         * announces each grant announces this once. `sleep` taking a fraction
+         * is toybox, which every supported release ships; where it is refused
+         * the two writes still go out back to back.
+         */
+        internal fun buildReassertCommand(code: Int, matrix: LumenMatrix): String {
+            val target = matrix.toSurfaceFlinger16()
+            val near = target.copyOf()
+            near[0] = if (near[0] >= 0.5f) near[0] - REASSERT_NUDGE else near[0] + REASSERT_NUDGE
+            return buildServiceCallCommand(code, near) +
+                "; sleep 0.1; " +
+                buildServiceCallCommand(code, target)
         }
 
         /**

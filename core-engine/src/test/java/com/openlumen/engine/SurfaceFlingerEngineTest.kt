@@ -113,6 +113,45 @@ class SurfaceFlingerEngineTest {
         assertThat(command).contains("i32 1065353216")
     }
 
+    @Test fun `a re-assert sends a near copy first, then the target itself`() {
+        // SurfaceFlinger drops a matrix equal to the one it holds, so the
+        // target alone would never reach a screen that lost its transform.
+        for (matrix in listOf(Presets.NIGHT, LumenMatrix.IDENTITY, LumenMatrix(r = 0f, g = 0f, b = 0f))) {
+            val target = SurfaceFlingerEngine.buildServiceCallCommand(1015, matrix)
+            val command = SurfaceFlingerEngine.buildReassertCommand(1015, matrix)
+
+            val calls = command.split("; ")
+            assertThat(calls).hasSize(3)
+            assertThat(calls[1]).isEqualTo("sleep 0.1")
+            assertThat(calls[2]).isEqualTo(target)
+
+            val near = calls[0].split(" ")
+            val wanted = target.split(" ")
+            assertThat(near).hasSize(wanted.size)
+            val differing = near.indices.filter { near[it] != wanted[it] }
+            assertThat(differing).hasSize(1)
+            val nearValue = Float.fromBits(near[differing.single()].toInt())
+            val wantedValue = Float.fromBits(wanted[differing.single()].toInt())
+            assertThat(kotlin.math.abs(nearValue - wantedValue)).isWithin(1e-6f)
+                .of(SurfaceFlingerEngine.REASSERT_NUDGE)
+            assertThat(nearValue).isAtLeast(0f)
+            assertThat(nearValue).isAtMost(1f)
+        }
+    }
+
+    @Test fun `the reply to a re-assert is judged across both writes`() {
+        val accepted = "Result: Parcel(NULL)\nResult: Parcel(NULL)\n"
+        val firstRefused = "Result: Parcel(Error: 0xffffffffffffffff \"Operation not permitted\")\n" +
+            "Result: Parcel(NULL)\n"
+
+        assertThat(
+            SurfaceFlingerEngine.isSuccessfulServiceCall(Su.SuResult(exitCode = 0, stdout = accepted, stderr = ""))
+        ).isTrue()
+        assertThat(
+            SurfaceFlingerEngine.isSuccessfulServiceCall(Su.SuResult(exitCode = 0, stdout = firstRefused, stderr = ""))
+        ).isFalse()
+    }
+
     @Test fun `disable service call writes only disable flag`() {
         val command = SurfaceFlingerEngine.buildDisableServiceCallCommand(1015)
 

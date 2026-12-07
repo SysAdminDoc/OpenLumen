@@ -245,20 +245,23 @@ internal class EngineController(
 
     /**
      * Put the committed target back after the system has written its own
-     * colour matrix over it (see [SystemColorConflict]).
+     * colour matrix over it (see [SystemColorConflict]), or after the screen
+     * has been off and may have come back without it.
      *
      * [applyIfNeeded] cannot do this: the gate sees the same target it already
-     * committed and drops it as a duplicate. Only the SurfaceFlinger driver is
-     * overwritten this way, and only an active filter is restored; with the
-     * filter off the system's Night Light is what the user asked for. The jump
-     * is immediate because the screen is already showing the wrong colour.
+     * committed and drops it as a duplicate. Only the SurfaceFlinger driver
+     * loses its transform this way, and only an active filter is restored; with
+     * the filter off the system's Night Light is what the user asked for. The
+     * jump is immediate because the screen is already showing the wrong colour,
+     * and it goes through the driver's [ColorEngine.reassert] because
+     * SurfaceFlinger ignores a matrix equal to the one it holds.
      */
     suspend fun reassertAfterSystemOverwrite(): Boolean {
         if (engine?.kind != EngineKind.SURFACE_FLINGER) return false
         val target = applyGate.committedActiveTarget() ?: return false
         return rampMutex.withLock {
             cancelTransitionLocked()
-            val ok = applyOnce(target)
+            val ok = applyOnce(target, reassert = true)
             if (ok) applyGate.commit(shouldBeActive = true, matrix = target) else applyGate.reset()
             ok
         }
@@ -598,7 +601,7 @@ internal class EngineController(
         transitionJob = null
     }
 
-    private suspend fun applyOnce(matrix: LumenMatrix): Boolean {
+    private suspend fun applyOnce(matrix: LumenMatrix, reassert: Boolean = false): Boolean {
         return applyMutex.withLock {
            val current = engine
            if (current == null) {
@@ -622,8 +625,9 @@ internal class EngineController(
                 } else {
                     matrix
                 }
-                val result = runCatching { current.apply(context, output) }
-                    .getOrElse { EngineResult.Failure(it.message ?: "exception") }
+                val result = runCatching {
+                    if (reassert) current.reassert(context, output) else current.apply(context, output)
+                }.getOrElse { EngineResult.Failure(it.message ?: "exception") }
                 when (result) {
                     EngineResult.Success -> {
                         lastApplied = matrix

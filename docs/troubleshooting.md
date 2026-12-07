@@ -98,6 +98,16 @@ OpenLumen calls `su` for SurfaceFlinger and KCAL engines. If you see a prompt ea
 2. If OpenLumen isn't in the SuperUser list, the request hasn't fired yet. Toggle the filter on once to trigger it.
 3. If you see "denied" without a prompt, go to Magisk → Settings → Superuser and set Auto Response to "Prompt" (some Magisk forks default to "Deny silently").
 
+## "The filter is gone after the screen turns off and on"
+
+This is about the SurfaceFlinger driver. Some phones bring the screen back from sleep without the color transform, and Android gives apps no way to see that it happened. A LineageOS 23.2 phone did this to the system's own Night Light too.
+
+OpenLumen sends the filter again each time the screen turns on, three times over the first two seconds. You may see the untinted screen for a moment before the first one lands.
+
+Each of those is a root command. If your root manager shows a message for every grant, you'll see it when the screen turns on. In Magisk you can switch that off for OpenLumen in the Superuser tab.
+
+If the filter still drops, open an issue with the driver report (Driver tab → Share report) and say which ROM you're on.
+
 ## "The overlay blocks me from tapping an install button"
 
 Working as intended. Android 12+ refuses touches on system installer screens while an untrusted overlay is showing. Workarounds:

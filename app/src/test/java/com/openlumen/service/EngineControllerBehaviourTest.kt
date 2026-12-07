@@ -445,8 +445,34 @@ class EngineControllerBehaviourTest {
         }
 
         assertThat(reasserted).isTrue()
-        assertThat(surfaceFlinger.calls).containsExactly("apply", "apply")
+        // Through the driver's own re-assert: SurfaceFlinger ignores a matrix
+        // equal to the one it holds, so a second plain apply would do nothing
+        // on a screen that came back from sleep without its transform.
+        assertThat(surfaceFlinger.calls).containsExactly("apply", "reassert").inOrder()
         assertThat(surfaceFlinger.applied).containsExactly(Presets.NIGHT, Presets.NIGHT)
+    }
+
+    @Test fun `a re-assert that the driver refuses leaves the target to be applied again`() {
+        var refuse = false
+        val surfaceFlinger = RecordingEngine(
+            EngineKind.SURFACE_FLINGER,
+            applyResult = { if (refuse) EngineResult.Failure("su went away") else EngineResult.Success }
+        )
+        val controller = controllerFor(surfaceFlinger)
+
+        val reasserted = runBlocking {
+            controller.ensureEngineFor(prefsFor(EngineKindDto.SurfaceFlinger))
+            controller.applyIfNeeded(true, Presets.NIGHT, transitionDurationMs = 0)
+            refuse = true
+            val result = controller.reassertAfterSystemOverwrite()
+            refuse = false
+            // The gate was reset, so the same target is no longer a duplicate.
+            controller.applyIfNeeded(true, Presets.NIGHT, transitionDurationMs = 0)
+            result
+        }
+
+        assertThat(reasserted).isFalse()
+        assertThat(surfaceFlinger.calls).containsExactly("apply", "reassert", "apply").inOrder()
     }
 
     @Test fun `a system overwrite leaves an inactive filter alone`() {
@@ -507,6 +533,12 @@ private class RecordingEngine(
 
     override suspend fun apply(context: Context, matrix: LumenMatrix): EngineResult {
         calls += "apply"
+        applied += matrix
+        return applyResult()
+    }
+
+    override suspend fun reassert(context: Context, matrix: LumenMatrix): EngineResult {
+        calls += "reassert"
         applied += matrix
         return applyResult()
     }

@@ -42,10 +42,8 @@ import com.openlumen.schedule.isValidSolarLocation
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
@@ -102,7 +100,13 @@ class LumenService : LifecycleService() {
     private lateinit var lightSubscription: LightSensorSubscription
     private lateinit var widgetBridge: WidgetBridge
     private lateinit var systemColorWatcher: SystemColorSettingsWatcher
-    @Volatile private var systemColorReassertJob: Job? = null
+    private val filterReassert by lazy {
+        FilterReassert(
+            scope = lifecycleScope,
+            activeEngine = { engineController.activeEngineKind() },
+            reassert = { engineController.reassertAfterSystemOverwrite() }
+        )
+    }
     @Volatile private var reportedSystemConflicts: Set<SystemColorConflict> = emptySet()
 
     /**
@@ -137,6 +141,7 @@ class LumenService : LifecycleService() {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     lightSubscription.invalidate()
+                    filterReassert.cancel()
                     lifecycleScope.launch {
                         latestPrefs.get()?.let { p ->
                             val active = applyIfShouldBeActive(p)
@@ -152,6 +157,10 @@ class LumenService : LifecycleService() {
                             updateNotification(p, active, force = true)
                         }
                     }
+                    // The apply above is dropped as a duplicate when the target
+                    // did not change while the screen was off, and that is the
+                    // usual case. Some screens come back without the transform.
+                    filterReassert.schedule(FilterReassert.SCREEN_ON_DELAYS_MS)
                 }
                 Intent.ACTION_USER_UNLOCKED -> {
                     DiagnosticsLog.log(
@@ -808,15 +817,7 @@ class LumenService : LifecycleService() {
         val fresh = conflicts - reportedSystemConflicts - SystemColorConflict.NIGHT_LIGHT_SCHEDULED
         reportedSystemConflicts = conflicts
         if (fresh.isNotEmpty()) postSystemConflictNotification()
-        systemColorReassertJob?.cancel()
-        systemColorReassertJob = lifecycleScope.launch {
-            var waited = 0L
-            for (at in SystemColorSettingsWatcher.REASSERT_DELAYS_MS) {
-                delay(at - waited)
-                waited = at
-                engineController.reassertAfterSystemOverwrite()
-            }
-        }
+        filterReassert.schedule(SystemColorSettingsWatcher.REASSERT_DELAYS_MS)
     }
 
     /**
@@ -968,7 +969,7 @@ class LumenService : LifecycleService() {
             screenStateReceiverRegistered = false
         }
         systemColorWatcher.unregister()
-        systemColorReassertJob?.cancel()
+        filterReassert.cancel()
         inForeground = false
         running = false
         engineController.cancelJobs()
