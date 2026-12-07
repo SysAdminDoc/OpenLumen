@@ -1,6 +1,6 @@
 # OpenLumen
 
-[![Version](https://img.shields.io/badge/version-0.8.0-cba6f7?style=flat-square)](https://github.com/SysAdminDoc/OpenLumen/releases) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--or--later-a6e3a1?style=flat-square)](LICENSE) [![Platform: Android](https://img.shields.io/badge/platform-Android%208.0%2B-89b4fa?style=flat-square)](#requirements) [![Min SDK](https://img.shields.io/badge/minSdk-26-f9e2af?style=flat-square)](app/build.gradle.kts) [![No INTERNET](https://img.shields.io/badge/INTERNET-not%20requested-94e2d5?style=flat-square)](#privacy)
+[![Version](https://img.shields.io/badge/version-0.9.0-cba6f7?style=flat-square)](https://github.com/SysAdminDoc/OpenLumen/releases) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--or--later-a6e3a1?style=flat-square)](LICENSE) [![Platform: Android](https://img.shields.io/badge/platform-Android%208.0%2B-89b4fa?style=flat-square)](#requirements) [![Min SDK](https://img.shields.io/badge/minSdk-26-f9e2af?style=flat-square)](app/build.gradle.kts) [![No INTERNET](https://img.shields.io/badge/INTERNET-not%20requested-94e2d5?style=flat-square)](#privacy)
 
 <p align="center">
   <a href="https://ko-fi.com/X8K126YVER">
@@ -64,7 +64,7 @@ Releases through 0.7.1 shipped a `ColorDisplayManager` driver here that couldn't
 
 The app falls back gracefully. Auto prefers the best available root path (`SurfaceFlinger`, then `KCAL`), and non-root devices use Overlay by default. If you want a specific driver such as `SecureSettings`, Settings → Driver lets you pin one. If that pinned driver later probes as unavailable, OpenLumen resets to Auto instead of leaving the filter enabled with no visible effect.
 
-## Features (v0.8.0)
+## Features (v0.9.0)
 
 **Color**
 
@@ -272,7 +272,7 @@ Planned work is tracked in a file that lives only on the maintainer's machine, s
 
 The design sketches for candidates that were considered and set aside are here to read, in [docs/deferred-candidates.md](docs/deferred-candidates.md) and [docs/overlay-and-per-app-design.md](docs/overlay-and-per-app-design.md). Each one says whether it's waiting on something or was ruled out.
 
-After 0.8.0 the work worth naming is:
+After 0.9.0 the work worth naming is:
 
 - A Shizuku-backed privileged path, which would reach per-app colour without root and without the accessibility service this app refuses to ship. Shizuku already runs the one-time grant, and on Android 16 its adb-level server can set a saturation level for a single app.
 - Real hardware beyond two Samsung phones. The root drivers and the system Night Light tint have no confirmed row yet in [docs/device-matrix.md](docs/device-matrix.md), and the Driver tab's Share report produces exactly what that file wants.

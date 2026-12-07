@@ -17,8 +17,8 @@ body:
     id: version
     attributes:
       label: OpenLumen version
-      description: Find this in About tab (e.g. 0.8.0)
-      placeholder: "0.8.0"
+      description: Find this in About tab (e.g. 0.9.0)
+      placeholder: "0.9.0"
     validations:
       required: true
 
