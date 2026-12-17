@@ -1,6 +1,7 @@
 package com.openlumen.service
 
 import android.content.Context
+import android.os.PowerManager
 import android.util.Log
 import com.openlumen.diagnostics.DiagnosticsLog
 import com.openlumen.engine.ColorEngine
@@ -54,6 +55,12 @@ internal class EngineController(
     private val applyMutex = Mutex()
     private val rampMutex = Mutex()
     @Volatile private var lastApplied: LumenMatrix? = null
+
+    /** The schedule transition the running job follows, when it is one. */
+    @Volatile private var timedTransition: TimedTransition? = null
+    @Volatile private var timedTarget: Pair<Boolean, LumenMatrix>? = null
+    private val powerManager: PowerManager? =
+        runCatching { context.getSystemService(PowerManager::class.java) }.getOrNull()
     private val applyGate = ApplyDecisionGate()
     /**
      * Auto's last probe. The probe is what is expensive (`su` for the root
@@ -240,6 +247,102 @@ internal class EngineController(
         }
     }
 
+    /**
+     * A schedule transition that runs on the clock: from [TimedTransition.from]
+     * at [TimedTransition.startWallMs] to [to] [TimedTransition.durationMs]
+     * later. What the screen shows depends only on the time, so a screen that
+     * comes on ten minutes into a thirty-minute sunset shows a third of the
+     * way, however long it was off.
+     *
+     * A ramp started by the alarm cannot do that. With the screen off at the
+     * flip it ran on a clock that stops while the device sleeps, and the
+     * screen-on re-assert then jumped it to the target, so the screen only
+     * ever showed one end or the other.
+     *
+     * With the screen on the steps follow the wall clock to the end, as far
+     * apart as [applyMatrix] spaces a ramp of the same length. With the screen
+     * off the point is set once and nothing runs; the screen-on apply calls
+     * this again. That point is committed to the gate, so once the
+     * transition is over the screen-on apply jumps to the target instead of
+     * ramping from the point all over again. A call for the transition and
+     * target already running is dropped.
+     */
+    suspend fun applyScheduleTransition(
+        shouldBeActive: Boolean,
+        to: LumenMatrix,
+        transition: TimedTransition
+    ) {
+        if (transition.progressAt(System.currentTimeMillis()) >= 1f) {
+            applyIfNeeded(shouldBeActive, to, transitionDurationMs = 0L)
+            return
+        }
+        rampMutex.withLock {
+            val point = transition.pointAt(to, System.currentTimeMillis())
+            if (!screenInteractive()) {
+                cancelTransitionLocked()
+                if (applyOnce(point)) applyGate.commit(shouldBeActive, point) else applyGate.reset()
+                return@withLock
+            }
+            if (transitionJob?.isActive == true &&
+                timedTransition == transition &&
+                timedTarget == (shouldBeActive to to)
+            ) {
+                return@withLock
+            }
+            cancelTransitionLocked()
+            timedTransition = transition
+            timedTarget = shouldBeActive to to
+            val totalSteps = (transition.durationMs / 1_000L).coerceIn(2L, MAX_RAMP_STEPS.toLong())
+            val stepMs = (transition.durationMs / totalSteps).coerceAtLeast(MIN_RAMP_STEP_MS)
+            transitionJob = scope.launch {
+                var committed = false
+                var completed = false
+                try {
+                    while (isActive) {
+                        val now = System.currentTimeMillis()
+                        val done = transition.progressAt(now) >= 1f
+                        val step = if (done) to else transition.pointAt(to, now)
+                        if (step != lastApplied && !applyOnce(step)) {
+                            applyGate.reset()
+                            return@launch
+                        }
+                        if (!committed) {
+                            applyGate.commit(shouldBeActive, to)
+                            committed = true
+                        }
+                        if (done) break
+                        delay(stepMs)
+                    }
+                    completed = true
+                } catch (_: CancellationException) {
+                    // A newer target, the screen going off or a turn-off won.
+                } catch (t: Throwable) {
+                    Log.w(logTag, "schedule transition aborted: ${t.message}")
+                }
+                if (!completed && committed) applyGate.reset()
+            }
+        }
+    }
+
+    /**
+     * A schedule transition as the engine follows it. [startWallMs] is wall
+     * clock time because the schedule's flips are, and it keeps counting
+     * while the device sleeps.
+     */
+    data class TimedTransition(
+        val from: LumenMatrix,
+        val startWallMs: Long,
+        val durationMs: Long
+    ) {
+        fun progressAt(nowWallMs: Long): Float =
+            ((nowWallMs - startWallMs).toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
+
+        fun pointAt(to: LumenMatrix, nowWallMs: Long): LumenMatrix = from.lerp(to, progressAt(nowWallMs))
+    }
+
+    private fun screenInteractive(): Boolean =
+        runCatching { powerManager?.isInteractive }.getOrNull() ?: true
+
     /** The driver currently applying, or null before the first engine is chosen. */
     fun activeEngineKind(): EngineKind? = engine?.kind
 
@@ -255,11 +358,20 @@ internal class EngineController(
      * jump is immediate because the screen is already showing the wrong colour,
      * and it goes through the driver's [ColorEngine.reassert] because
      * SurfaceFlinger ignores a matrix equal to the one it holds.
+     *
+     * A schedule transition under way is not cut short: the passes after the
+     * screen turns on come while it is picking up where the clock has got
+     * to, and jumping to the target there would undo it. The step on screen
+     * is sent again instead, and the transition's next step carries on.
      */
     suspend fun reassertAfterSystemOverwrite(): Boolean {
         if (engine?.kind != EngineKind.SURFACE_FLINGER) return false
         val target = applyGate.committedActiveTarget() ?: return false
         return rampMutex.withLock {
+            if (transitionJob?.isActive == true && timedTransition != null) {
+                val step = lastApplied ?: return@withLock false
+                return@withLock applyOnce(step, reassert = true)
+            }
             cancelTransitionLocked()
             val ok = applyOnce(target, reassert = true)
             if (ok) applyGate.commit(shouldBeActive = true, matrix = target) else applyGate.reset()
@@ -599,6 +711,8 @@ internal class EngineController(
             // CancellationException expected.
         }
         transitionJob = null
+        timedTransition = null
+        timedTarget = null
     }
 
     private suspend fun applyOnce(matrix: LumenMatrix, reassert: Boolean = false): Boolean {
