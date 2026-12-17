@@ -119,6 +119,9 @@ class LumenService : LifecycleService() {
      */
     @Volatile private var systemGrayscaleActive = false
     private val filterPhaseTracker = FilterPhaseTracker()
+
+    /** The phase on screen after the last decision, for the notification. */
+    @Volatile private var shownPhase: FilterPhase = FilterPhase.OFF
     private val ambientLightGate = AmbientLightGate()
     private val directBootMirror: DirectBootMirror by lazy {
         DirectBootMirror(directBootState, tag)
@@ -646,13 +649,12 @@ class LumenService : LifecycleService() {
                 Intent(this, LumenService::class.java).setAction(ACTION_CYCLE_PRESET),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val notification = NotificationCompat.Builder(this, getString(R.string.notif_channel_id))
+            val title = getString(
+                if (active) R.string.notif_title_filtering else R.string.notif_title_standby
+            )
+            val builder = NotificationCompat.Builder(this, getString(R.string.notif_channel_id))
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(
-                    getString(
-                        if (active) R.string.notif_title_filtering else R.string.notif_title_standby
-                    )
-                )
+                .setContentTitle(title)
                 .setContentText(contentText)
                 .setContentIntent(tapIntent)
                 .setOngoing(true)
@@ -661,8 +663,13 @@ class LumenService : LifecycleService() {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .addAction(0, getString(R.string.notif_action_cycle), cycleIntent)
                 .addAction(0, getString(R.string.notif_action_off), offIntent)
-                .build()
-            nm.notify(NOTIFICATION_ID, notification)
+            // The bar moves the preset's intensity, so it shows while the
+            // preset is what the screen carries: not under the day filter,
+            // whose strength is its temperature, and not in standby.
+            if (active && (shownPhase == FilterPhase.NIGHT || shownPhase == FilterPhase.BEDTIME)) {
+                IntensityNotificationViews.applyTo(builder, this, title, contentText, p.presetIntensity)
+            }
+            nm.notify(NOTIFICATION_ID, builder.build())
         }.onFailure { Log.w(tag, "notification update failed: ${it.message}") }
     }
 
@@ -802,6 +809,7 @@ class LumenService : LifecycleService() {
             lux = luxNow
         )
         val phase = filterPhase(p, mode, scheduleActive, lightActive, now)
+        shownPhase = phase
         val shouldBeActive = phase != FilterPhase.OFF
         val matrix = phaseMatrix(p, phase, now)
         // Day to evening, evening to bedtime and back are schedule transitions
