@@ -336,6 +336,8 @@
     <string name="notif_action_off">Ausschalten</string>
     <string name="notif_action_cycle">Nächste Vorlage</string>
     <string name="notif_alarm_countdown">%1$d Std. %2$d Min. bis zum Wecker</string>
+    <string name="notif_intensity_label">Intensität</string>
+    <string name="notif_intensity_step">Intensität auf %1$d%% setzen</string>
     <string name="notif_solar_location_required">Der Solarzeitplan benötigt einen gültigen Standort</string>
     <string name="notif_permission_title">Benachrichtigungen sind deaktiviert</string>
     <string name="notif_permission_rationale">Erlaube Benachrichtigungen, damit OpenLumen seinen Status und die Wiederherstellungsaktionen zeigen kann.</string>
