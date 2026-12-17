@@ -367,8 +367,21 @@ data class Preferences(
      * it off and an import keeps the value already here. Blobs saved before
      * the field existed decode as off.
      */
-    val keepTopRefreshRate: Boolean = false
+    val keepTopRefreshRate: Boolean = false,
+    /**
+     * Wall-clock time, in epoch milliseconds, until which the filter stands
+     * down without switching off: the notification's pause. The schedule
+     * runs on underneath and takes over again when the time passes. 0 or any
+     * moment in the past means not paused.
+     *
+     * Device-local and short-lived: an export leaves it out and an import
+     * keeps the value already here.
+     */
+    val pausedUntilMs: Long = 0L
 ) {
+    /** Whether the notification's pause holds the filter off at [nowMs]. */
+    fun isPausedAt(nowMs: Long): Boolean = pausedUntilMs > nowMs
+
     companion object {
         /**
          * Bump this when the *meaning* of an existing field changes.
@@ -477,7 +490,9 @@ fun Preferences.withFilterEnabled(enabled: Boolean): Preferences {
         // next apply re-takes whatever rows it needs, so a list of rows given
         // up before that would be describing a state that no longer holds
         // (C346).
-        secureRowsReleased = emptyList()
+        secureRowsReleased = emptyList(),
+        // Switching on means now, not when a pause from before ends.
+        pausedUntilMs = 0L
     )
 }
 

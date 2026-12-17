@@ -75,6 +75,7 @@ import com.openlumen.ui.components.BlockedStartNoticeCard
 import com.openlumen.ui.components.BlockedStartUi
 import com.openlumen.ui.components.ExactAlarmPromptCard
 import com.openlumen.ui.components.OverlayPermissionCard
+import com.openlumen.ui.components.PausedCard
 import com.openlumen.ui.components.SystemColorConflictCard
 import com.openlumen.ui.components.expectedEngineKind
 import com.openlumen.ui.components.nightLightClampFor
@@ -369,6 +370,9 @@ fun HomeScreen(
             probes,
             driverTargets(prefs)
         )
+        if (prefs.enabled && prefs.isPausedAt(System.currentTimeMillis())) {
+            PausedCard(pausedUntilMs = prefs.pausedUntilMs, onResume = { vm.endPause() })
+        }
         if (prefs.enabled) {
             SystemColorConflictCard(engine = expectedEngine)
             NightLightRangeCard(prefs = prefs, probes = probes, presetLabel = activePresetLabel)

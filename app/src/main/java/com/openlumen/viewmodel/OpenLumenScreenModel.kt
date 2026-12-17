@@ -56,6 +56,9 @@ interface OpenLumenScreenModel {
         get() = NO_PENDING_PRESET_PACK
 
     fun setEnabled(enabled: Boolean)
+
+    /** End the notification's pause now; the filter comes back at once. */
+    fun endPause(): Job = Job()
     fun selectPreset(key: String): Job
     fun restorePreviousPreset(): Job
     fun saveProfileAs(name: String, replaceExisting: Boolean = false): Job
