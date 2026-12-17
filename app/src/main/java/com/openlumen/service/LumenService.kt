@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -119,6 +120,9 @@ class LumenService : LifecycleService() {
      */
     @Volatile private var systemGrayscaleActive = false
     private val filterPhaseTracker = FilterPhaseTracker()
+
+    /** Whether the last decision was paused, so a pause and its end jump. */
+    private val lastPaused = AtomicBoolean(false)
     private val ambientLightGate = AmbientLightGate()
     private val directBootMirror: DirectBootMirror by lazy {
         DirectBootMirror(directBootState, tag)
@@ -352,11 +356,9 @@ class LumenService : LifecycleService() {
             }
             ACTION_CYCLE_PRESET -> lifecycleScope.launch {
                 if (!isUserUnlocked()) return@launch
-                // PresetCycle.next is a no-op when favorites is empty. The
-                // notification action stays visible on purpose (it would
-                // require rebuilding the notification on every favorites
-                // edit), so without this breadcrumb a user troubleshooting
-                // via the diagnostics log sees nothing happen.
+                // PresetCycle.next is a no-op when favorites is empty, so
+                // without this breadcrumb a user troubleshooting the shortcut
+                // or an automation via the diagnostics log sees nothing happen.
                 prefs.update { current ->
                     val next = com.openlumen.prefs.PresetCycle.next(
                         current,
@@ -404,6 +406,24 @@ class LumenService : LifecycleService() {
                         )
                     }
                 }
+            }
+            ACTION_PAUSE -> lifecycleScope.launch {
+                if (!isUserUnlocked()) return@launch
+                val minutes = intent.getIntExtra(EXTRA_MINUTES, 0)
+                if (minutes in 1..MAX_PAUSE_MINUTES) {
+                    DiagnosticsLog.log(
+                        this@LumenService,
+                        DiagnosticsLog.Level.INFO,
+                        DiagnosticsLog.Category.SERVICE,
+                        "paused for $minutes min"
+                    )
+                    val until = System.currentTimeMillis() + minutes * 60_000L
+                    prefs.update { it.copy(pausedUntilMs = until) }
+                }
+            }
+            ACTION_RESUME -> lifecycleScope.launch {
+                if (!isUserUnlocked()) return@launch
+                prefs.update { it.copy(pausedUntilMs = 0L) }
             }
             ACTION_SET_INTENSITY -> lifecycleScope.launch {
                 if (!isUserUnlocked()) return@launch
@@ -472,36 +492,11 @@ class LumenService : LifecycleService() {
 
     private fun startInForeground() {
         ensureNotificationChannelRegistered()
-        val tapIntent = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val notification = statusNotification(
+            this,
+            title = getString(R.string.notif_title_standby),
+            text = getString(R.string.notif_status_standby)
         )
-        val offIntent = PendingIntent.getService(
-            this, 1,
-            ordinaryTurnOffIntent(this),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val cycleIntent = PendingIntent.getService(
-            this, 2,
-            Intent(this, LumenService::class.java).setAction(ACTION_CYCLE_PRESET),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val notification: Notification = NotificationCompat.Builder(this, getString(R.string.notif_channel_id))
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.notif_title_standby))
-            .setContentText(getString(R.string.notif_status_standby))
-            .setContentIntent(tapIntent)
-            .setOngoing(true)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            // Cycle action is always present; the handler is a no-op when
-            // favorites is empty. This avoids two notification layouts and
-            // the rebuilds that would entail on every favorites edit.
-            .addAction(0, getString(R.string.notif_action_cycle), cycleIntent)
-            .addAction(0, getString(R.string.notif_action_off), offIntent)
-            .build()
         try {
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -622,49 +617,38 @@ class LumenService : LifecycleService() {
         // The separator lives in a resource: a language that does not use a
         // middle dot, or wants the parts the other way round, cannot change a
         // literal baked into the code.
-        val contentText = if (detail == null) {
-            status
-        } else {
-            getString(R.string.notif_status_detail, status, detail)
+        val nowMs = System.currentTimeMillis()
+        val pausedUntil = p.pausedUntilMs.takeIf { p.isPausedAt(nowMs) }
+        val contentText = when {
+            pausedUntil != null -> getString(
+                R.string.notif_status_paused,
+                android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(pausedUntil))
+            )
+            detail == null -> status
+            else -> getString(R.string.notif_status_detail, status, detail)
         }
+        val title = getString(
+            when {
+                pausedUntil != null -> R.string.notif_title_paused
+                active -> R.string.notif_title_filtering
+                else -> R.string.notif_title_standby
+            }
+        )
 
         runCatching {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
-            val tapIntent = PendingIntent.getActivity(
-                this, 0,
-                Intent(this, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val notification = statusNotification(
+                this,
+                title = title,
+                text = contentText,
+                pausedUntilMs = pausedUntil,
+                canPause = active
             )
-            val offIntent = PendingIntent.getService(
-                this, 1,
-                ordinaryTurnOffIntent(this),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val cycleIntent = PendingIntent.getService(
-                this, 2,
-                Intent(this, LumenService::class.java).setAction(ACTION_CYCLE_PRESET),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val notification = NotificationCompat.Builder(this, getString(R.string.notif_channel_id))
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(
-                    getString(
-                        if (active) R.string.notif_title_filtering else R.string.notif_title_standby
-                    )
-                )
-                .setContentText(contentText)
-                .setContentIntent(tapIntent)
-                .setOngoing(true)
-                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                .setCategory(NotificationCompat.CATEGORY_SERVICE)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .addAction(0, getString(R.string.notif_action_cycle), cycleIntent)
-                .addAction(0, getString(R.string.notif_action_off), offIntent)
-                .build()
             nm.notify(NOTIFICATION_ID, notification)
         }.onFailure { Log.w(tag, "notification update failed: ${it.message}") }
     }
+
 
     /**
      * Single long-lived collector on the prefs flow. `.conflate()` drops intermediate
@@ -801,7 +785,12 @@ class LumenService : LifecycleService() {
             thresholdLux = p.lightSensorLuxThreshold,
             lux = luxNow
         )
-        val phase = filterPhase(p, mode, scheduleActive, lightActive, now)
+        // The notification's pause stands the filter down without touching
+        // the schedule, which carries on underneath and is back when it ends.
+        val nowMs = now.toInstant().toEpochMilli()
+        val paused = p.isPausedAt(nowMs)
+        if (!paused && p.pausedUntilMs != 0L) clearEndedPause(p.pausedUntilMs)
+        val phase = if (paused) FilterPhase.OFF else filterPhase(p, mode, scheduleActive, lightActive, now)
         val shouldBeActive = phase != FilterPhase.OFF
         val matrix = phaseMatrix(p, phase, now)
         // Day to evening, evening to bedtime and back are schedule transitions
@@ -814,7 +803,11 @@ class LumenService : LifecycleService() {
             matrix = matrix,
             upcoming = directBootSteps(p, mode, now)
         )
-        engineController.applyIfNeeded(shouldBeActive, matrix, p.transitionDurationMs, ramp = phaseChanged)
+        // A pause and its end are the user's own switch, so they land at once
+        // instead of taking the schedule's transition.
+        val pauseChanged = lastPaused.getAndSet(paused) != paused
+        val rampMs = if (pauseChanged) 0L else p.transitionDurationMs
+        engineController.applyIfNeeded(shouldBeActive, matrix, rampMs, ramp = phaseChanged && !pauseChanged)
         // Always reschedule — the next transition time depends on the current mode and clock.
         if (reconcileExactAlarmPermission) {
             scheduleAlarms.rescheduleIfExactAlarmPermissionChanged(mode)
@@ -822,6 +815,18 @@ class LumenService : LifecycleService() {
             scheduleAlarms.rescheduleNextTransition(mode)
         }
         return shouldBeActive
+    }
+
+    /**
+     * A pause that has run out is cleared from the settings, so Home stops
+     * showing it. Only the pause that ended: a new one set meanwhile stays.
+     */
+    private fun clearEndedPause(endedAtMs: Long) {
+        lifecycleScope.launch {
+            runCatching {
+                prefs.update { if (it.pausedUntilMs == endedAtMs) it.copy(pausedUntilMs = 0L) else it }
+            }.onFailure { Log.w(tag, "clearing an ended pause failed: ${it.message}") }
+        }
     }
 
     /**
@@ -1106,6 +1111,10 @@ class LumenService : LifecycleService() {
         const val ACTION_SET_PRESET = "com.openlumen.action.SET_PRESET"
         const val ACTION_RESTORE_PREVIOUS = "com.openlumen.action.RESTORE_PREVIOUS"
         const val ACTION_SET_INTENSITY = "com.openlumen.action.SET_INTENSITY"
+        /** Stand the filter down for [EXTRA_MINUTES]: the notification's pause. */
+        const val ACTION_PAUSE = "com.openlumen.action.PAUSE"
+        /** End a pause now. */
+        const val ACTION_RESUME = "com.openlumen.action.RESUME"
         const val ACTION_SET_DIM = "com.openlumen.action.SET_DIM"
         const val ACTION_SET_BLACK_POINT = "com.openlumen.action.SET_BLACK_POINT"
         const val ACTION_SET_WHITE_POINT = "com.openlumen.action.SET_WHITE_POINT"
@@ -1120,6 +1129,10 @@ class LumenService : LifecycleService() {
 
         const val EXTRA_PRESET_KEY = "com.openlumen.extra.PRESET_KEY"
         const val EXTRA_VALUE = "com.openlumen.extra.VALUE"
+        const val EXTRA_MINUTES = "com.openlumen.extra.MINUTES"
+        const val PAUSE_SHORT_MINUTES = 15
+        const val PAUSE_LONG_MINUTES = 30
+        private const val MAX_PAUSE_MINUTES = 24 * 60
 
         /**
          * Marks a turn-off that came from the app's own notification rather
@@ -1176,3 +1189,72 @@ class LumenService : LifecycleService() {
  * being cancelled and does not block Main while it waits on a store.
  */
 private val ServiceStopScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+/**
+ * The service's notification. While the filter is on it offers a pause of
+ * [LumenService.PAUSE_SHORT_MINUTES] or [LumenService.PAUSE_LONG_MINUTES]
+ * minutes, the break people ask for when a photo, a video or a colour has to
+ * be seen as it is: the switch would leave it to them to remember to come
+ * back. During a pause the header counts down and Resume ends it early.
+ * Cycling presets stays on the launcher shortcut and the automation surface.
+ */
+internal fun statusNotification(
+    context: Context,
+    title: String,
+    text: String,
+    pausedUntilMs: Long? = null,
+    canPause: Boolean = false
+): Notification {
+    fun serviceIntent(requestCode: Int, intent: Intent): PendingIntent = PendingIntent.getService(
+        context, requestCode, intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val builder = NotificationCompat.Builder(context, context.getString(R.string.notif_channel_id))
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setContentIntent(
+            PendingIntent.getActivity(
+                context, 0,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
+        .setOngoing(true)
+        .setShowWhen(false)
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        .setCategory(NotificationCompat.CATEGORY_SERVICE)
+        .setPriority(NotificationCompat.PRIORITY_LOW)
+    if (pausedUntilMs != null) {
+        builder.setWhen(pausedUntilMs)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .addAction(
+                0, context.getString(R.string.notif_action_resume),
+                serviceIntent(7, Intent(context, LumenService::class.java).setAction(LumenService.ACTION_RESUME))
+            )
+    } else if (canPause) {
+        for ((requestCode, minutes, label) in listOf(
+            Triple(5, LumenService.PAUSE_SHORT_MINUTES, R.string.notif_action_pause_15),
+            Triple(6, LumenService.PAUSE_LONG_MINUTES, R.string.notif_action_pause_30)
+        )) {
+            builder.addAction(
+                0, context.getString(label),
+                serviceIntent(
+                    requestCode,
+                    Intent(context, LumenService::class.java)
+                        .setAction(LumenService.ACTION_PAUSE)
+                        .putExtra(LumenService.EXTRA_MINUTES, minutes)
+                )
+            )
+        }
+    }
+    return builder
+        .addAction(
+            0,
+            context.getString(R.string.notif_action_off),
+            serviceIntent(1, LumenService.ordinaryTurnOffIntent(context))
+        )
+        .build()
+}

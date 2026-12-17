@@ -9,6 +9,7 @@
     <string name="nav_about">About</string>
 
     <string name="home_filter_off">Filter is off</string>
+    <string name="home_paused_title">Filter paused</string>
     <string name="home_filter_on">Filter is on</string>
     <string name="home_preset_shown_day">%1$s for the day</string>
     <string name="home_preset_shown_bedtime">%1$s for bedtime</string>
@@ -378,8 +379,12 @@
     <string name="notif_title_standby">OpenLumen standby</string>
     <string name="notif_status_filtering">Filtering active</string>
     <string name="notif_status_standby">Standby, filter not applied</string>
+    <string name="notif_title_paused">OpenLumen paused</string>
+    <string name="notif_status_paused">Back at %1$s</string>
     <string name="notif_action_off">Turn off</string>
-    <string name="notif_action_cycle">Next preset</string>
+    <string name="notif_action_pause_15">Pause 15 min</string>
+    <string name="notif_action_pause_30">Pause 30 min</string>
+    <string name="notif_action_resume">Resume</string>
     <string name="notif_alarm_countdown">%1$d h %2$d min until alarm</string>
     <string name="notif_solar_location_required">Solar schedule needs a valid location</string>
     <string name="notif_permission_title">Notifications are off</string>
