@@ -333,6 +333,8 @@
     <string name="notif_title_standby">OpenLumen 待機中</string>
     <string name="notif_status_filtering">フィルタ適用中</string>
     <string name="notif_status_standby">待機中、フィルターは未適用</string>
+    <string name="notif_intensity_label">強度</string>
+    <string name="notif_intensity_step">強度を %1$d%% にする</string>
     <string name="notif_action_off">オフにする</string>
     <string name="notif_action_cycle">次のプリセット</string>
     <string name="notif_alarm_countdown">アラームまで %1$d 時間 %2$d 分</string>

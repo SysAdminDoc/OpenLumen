@@ -333,6 +333,8 @@
     <string name="notif_title_standby">OpenLumen en veille</string>
     <string name="notif_status_filtering">Filtre actif</string>
     <string name="notif_status_standby">En veille, filtre non appliqué</string>
+    <string name="notif_intensity_label">Intensité</string>
+    <string name="notif_intensity_step">Régler l\'intensité à %1$d%%</string>
     <string name="notif_action_off">Désactiver</string>
     <string name="notif_action_cycle">Préréglage suivant</string>
     <string name="notif_alarm_countdown">%1$d h %2$d min avant l\'alarme</string>
