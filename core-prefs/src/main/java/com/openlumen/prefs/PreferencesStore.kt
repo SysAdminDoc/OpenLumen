@@ -168,7 +168,9 @@ class PreferencesStore(
                 appSaturation = emptyMap(),
                 // #19: the refresh hold costs this phone's battery, and
                 // another phone's screen may not have the same rates.
-                keepTopRefreshRate = false
+                keepTopRefreshRate = false,
+                // A pause is minutes long and belongs to this phone.
+                pausedUntilMs = 0L
             )
             val body = json.encodeToString(Preferences.serializer(), current)
             context.contentResolver.openOutputStream(uri, "wt").use { out ->
@@ -413,7 +415,8 @@ class PreferencesStore(
                         appSaturation = current.appSaturation,
                         // #19: a file from another phone never turns on a
                         // battery cost here.
-                        keepTopRefreshRate = current.keepTopRefreshRate
+                        keepTopRefreshRate = current.keepTopRefreshRate,
+                        pausedUntilMs = current.pausedUntilMs
                     ),
                     enabled = current.enabled
                 ),

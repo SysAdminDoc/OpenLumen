@@ -107,6 +107,10 @@ class OpenLumenViewModel @Inject constructor(
         refreshProbes()
     }
 
+    override fun endPause() = viewModelScope.launch {
+        prefs.update { it.copy(pausedUntilMs = 0L) }
+    }
+
     override fun setEnabled(enabled: Boolean) {
         viewModelScope.launch {
             // Order matters: write the pref first so the service's
