@@ -119,6 +119,9 @@ class LumenService : LifecycleService() {
      */
     @Volatile private var systemGrayscaleActive = false
     private val filterPhaseTracker = FilterPhaseTracker()
+
+    /** The settings the last apply ran with; see [settingsMovedPhase]. */
+    private val lastAppliedPrefs = AtomicReference<Preferences?>(null)
     private val ambientLightGate = AmbientLightGate()
     private val directBootMirror: DirectBootMirror by lazy {
         DirectBootMirror(directBootState, tag)
@@ -814,7 +817,12 @@ class LumenService : LifecycleService() {
             matrix = matrix,
             upcoming = directBootSteps(p, mode, now)
         )
-        engineController.applyIfNeeded(shouldBeActive, matrix, p.transitionDurationMs, ramp = phaseChanged)
+        // The transition is for the schedule's boundaries. A switch or a new
+        // schedule time that moves the phase right now lands at once, like
+        // every other change the user makes.
+        val edited = settingsMovedPhase(lastAppliedPrefs.getAndSet(p), p, lightActive, now, ::mapMode)
+        val transitionMs = if (edited) 0L else p.transitionDurationMs
+        engineController.applyIfNeeded(shouldBeActive, matrix, transitionMs, ramp = phaseChanged)
         // Always reschedule — the next transition time depends on the current mode and clock.
         if (reconcileExactAlarmPermission) {
             scheduleAlarms.rescheduleIfExactAlarmPermissionChanged(mode)
