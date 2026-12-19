@@ -64,6 +64,7 @@ import com.openlumen.service.ExactAlarmAccess
 import com.openlumen.service.bedtimeFitsSchedule
 import com.openlumen.service.bedtimeTarget
 import com.openlumen.service.dayFilterTarget
+import com.openlumen.service.driverTargets
 import com.openlumen.ui.components.nightLightClampFor
 import com.openlumen.ui.components.PreferencesPlaceholder
 import com.openlumen.ui.components.LightSensorCard
@@ -72,7 +73,9 @@ import com.openlumen.ui.components.LumenFilterChip
 import com.openlumen.ui.components.LocationEntryDialog
 import com.openlumen.ui.components.LumenOutlinedButton
 import com.openlumen.ui.components.LumenSwitch
+import com.openlumen.ui.components.SystemColorConflictCard
 import com.openlumen.ui.components.TimePickerDialog
+import com.openlumen.ui.components.expectedEngineKind
 import com.openlumen.ui.components.labeledSliderSemantics
 import com.openlumen.ui.components.lumenSliderColors
 import com.openlumen.viewmodel.OpenLumenViewModel
@@ -205,6 +208,20 @@ fun ScheduleScreen(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        // The same card as on Home. Night Light and Extra Dim wipe whatever the
+        // schedule puts on screen, the day filter included, and someone
+        // setting it up here may not go back to Home to find out why.
+        if (prefs.enabled) {
+            SystemColorConflictCard(
+                engine = expectedEngineKind(
+                    prefs.engine,
+                    prefs.forcePinnedEngine,
+                    probes,
+                    driverTargets(prefs)
+                )
+            )
+        }
 
         val modes = listOf(
             ScheduleModeDto.AlwaysOff to stringResource(R.string.schedule_off),

@@ -1,6 +1,8 @@
 package com.openlumen.ui.components
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,8 +53,9 @@ import com.openlumen.service.systemColorConflicts
  * The service already puts the filter back after every change, but while one
  * of these is on the user sees a flicker on each change and the system feature
  * does nothing visible, so the lasting fix is switching it off. The rows are
- * read on START and RESUME only: coming back from system settings is the
- * moment they change, and a recomposition must not cost a Binder call.
+ * read on START and RESUME and when one of them changes: Night Light can be
+ * switched from the shade, which never takes the app off the front. A
+ * recomposition must not cost a Binder call.
  */
 @Composable
 internal fun SystemColorConflictCard(
@@ -70,8 +73,15 @@ internal fun SystemColorConflictCard(
                 state = readSystemColorState(ctx.contentResolver)
             }
         }
+        val watcher = SystemColorSettingsWatcher(ctx.contentResolver, Handler(Looper.getMainLooper())) {
+            state = readSystemColorState(ctx.contentResolver)
+        }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        watcher.register()
+        onDispose {
+            watcher.unregister()
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
     if (conflicts.isEmpty()) return
     // Night Light off now but on a schedule is a warning about later, not
