@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  * and on, and lost the system's own Night Light the same way (issue 32).
  * Neither can be seen from here, because SurfaceFlinger's matrix cannot be
  * read back, so the committed target is sent again a few times over the next
- * two seconds. The first pass is early enough that the untinted screen is
+ * few seconds. The first pass is early enough that the untinted screen is
  * brief; the later ones cover a panel or a system_server that is slow to
  * settle.
  *
