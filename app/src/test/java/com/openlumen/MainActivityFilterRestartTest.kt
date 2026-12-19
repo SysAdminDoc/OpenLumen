@@ -1,6 +1,7 @@
 package com.openlumen
 
 import android.app.Application
+import android.app.NotificationManager
 import android.content.Intent
 import android.os.Build
 import com.google.common.truth.Truth.assertThat
@@ -195,5 +196,35 @@ class MainActivityFilterRestartTest {
         launch()
 
         assertThat(startActions(timeoutMs = 1_500)).doesNotContain(LumenService.ACTION_CHECK_OVERLAY)
+    }
+
+    private fun allowNotifications(allowed: Boolean) =
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(allowed)
+
+    @Test fun `allowing notifications brings back one Android dropped`() {
+        // The service posts while the permission dialog is still open.
+        prefs.updateWhileLooping { it.copy(enabled = true) }
+        LumenService.markRunningForTest()
+        LumenService.markNotificationDroppedForTest()
+        allowNotifications(false)
+        val activity = launch()
+        assertThat(startActions(timeoutMs = 1_500)).doesNotContain(LumenService.ACTION_REEVALUATE)
+
+        activity.topActivityResumed(false)
+        allowNotifications(true)
+        activity.topActivityResumed(true)
+
+        assertThat(startActions(timeoutMs = 5_000, until = LumenService.ACTION_REEVALUATE))
+            .contains(LumenService.ACTION_REEVALUATE)
+        assertThat(log()).contains("service start requested from notification-grant under USER_INTERACTION")
+    }
+
+    @Test fun `a notification that went out is not posted again`() {
+        prefs.updateWhileLooping { it.copy(enabled = true) }
+        LumenService.markRunningForTest()
+
+        launch()
+
+        assertThat(startActions(timeoutMs = 1_500)).doesNotContain(LumenService.ACTION_REEVALUATE)
     }
 }

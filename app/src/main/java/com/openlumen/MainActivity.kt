@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.openlumen.diagnostics.DiagnosticsLog
@@ -80,17 +81,42 @@ class MainActivity : ComponentActivity() {
         if (blockedStart != null) startBlockedIfReady() else restartFilterLeftOn()
         lifecycleScope.launch { autoLocation.refresh(applicationContext) }
         // Android 10 and later follow a resume with the call below.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) checkOverlayChoice()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) onBackInFront()
     }
 
     /**
-     * In split screen this activity stays resumed while the user grants the
-     * overlay in the other half, so getting the focus back is the signal.
+     * In split screen this activity stays resumed while the user grants a
+     * permission in the other half, so getting the focus back is the signal.
      * It also arrives after every ordinary resume.
      */
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
-        if (isTopResumedActivity) checkOverlayChoice()
+        if (isTopResumedActivity) onBackInFront()
+    }
+
+    private fun onBackInFront() {
+        checkOverlayChoice()
+        repostDroppedNotification()
+    }
+
+    /**
+     * The switch starts the service and asks for the notification permission
+     * at the same time, so the first notification is usually posted before
+     * the user can answer, and Android drops it. The service is not told
+     * about the grant, so without this the notification stayed missing until
+     * the screen next went off. Both the permission dialog and the system
+     * settings lead back here.
+     */
+    private fun repostDroppedNotification() {
+        if (!LumenService.running || !LumenService.notificationDropped) return
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        LumenServiceStarter.start(
+            this,
+            Intent(this, LumenService::class.java).setAction(LumenService.ACTION_REEVALUATE),
+            logTag = "OpenLumen/NotificationGrant",
+            exemption = LumenServiceStarter.Exemption.USER_INTERACTION,
+            source = "notification-grant"
+        )
     }
 
     /**
