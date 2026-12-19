@@ -428,6 +428,33 @@ internal class FilterPhaseTracker {
 }
 
 /**
+ * Whether going from [previous] to [prefs] is what moved the phase, rather
+ * than the clock or the room: at the same moment and in the same light, the
+ * two ask for different phases. The transition length is for the schedule's
+ * own boundaries, and a switch that took half an hour to show anything looked
+ * broken. Null [previous] is the first settings seen, which nobody edited.
+ */
+internal fun settingsMovedPhase(
+    previous: Preferences?,
+    prefs: Preferences,
+    lightActive: Boolean,
+    now: ZonedDateTime,
+    modeOf: (Preferences) -> ScheduleMode
+): Boolean {
+    if (previous == null || previous == prefs) return false
+    if (previous.lightSensorEnabled != prefs.lightSensorEnabled ||
+        previous.lightSensorLuxThreshold != prefs.lightSensorLuxThreshold
+    ) {
+        return true
+    }
+    fun phaseWith(p: Preferences): FilterPhase {
+        val mode = modeOf(p)
+        return filterPhase(p, mode, isActive(mode, now), lightActive, now)
+    }
+    return phaseWith(previous) != phaseWith(prefs)
+}
+
+/**
  * Whether the filter should be on.
  *
  * The Off preset and the Always off schedule are the user saying "not now".
