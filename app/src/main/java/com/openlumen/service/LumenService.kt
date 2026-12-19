@@ -19,6 +19,7 @@ import android.os.Process
 import android.os.UserManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.openlumen.CrashLogger
@@ -502,6 +503,7 @@ class LumenService : LifecycleService() {
             .addAction(0, getString(R.string.notif_action_cycle), cycleIntent)
             .addAction(0, getString(R.string.notif_action_off), offIntent)
             .build()
+        noteWhetherNotificationsAreBlocked()
         try {
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -593,6 +595,14 @@ class LumenService : LifecycleService() {
         )
     }
 
+    /**
+     * Read before each post, so a grant landing in between costs one spare
+     * repost instead of leaving the notification missing.
+     */
+    private fun noteWhetherNotificationsAreBlocked() {
+        notificationDropped = !NotificationManagerCompat.from(this).areNotificationsEnabled()
+    }
+
     private val lastNotificationActive = AtomicReference<Boolean?>(null)
 
     private fun updateNotification(p: Preferences, active: Boolean, force: Boolean = false) {
@@ -662,6 +672,7 @@ class LumenService : LifecycleService() {
                 .addAction(0, getString(R.string.notif_action_cycle), cycleIntent)
                 .addAction(0, getString(R.string.notif_action_off), offIntent)
                 .build()
+            noteWhetherNotificationsAreBlocked()
             nm.notify(NOTIFICATION_ID, notification)
         }.onFailure { Log.w(tag, "notification update failed: ${it.message}") }
     }
@@ -1075,6 +1086,14 @@ class LumenService : LifecycleService() {
             private set
 
         /**
+         * Whether the last status notification went out while the app's
+         * notifications were blocked. Android drops such a post for good, so
+         * allowing them later shows nothing until the next one.
+         */
+        @Volatile var notificationDropped: Boolean = false
+            private set
+
+        /**
          * Refused foreground starts since the last one that went through.
          * Bounds the retries so a start that keeps being refused cannot keep
          * waking the phone.
@@ -1084,11 +1103,16 @@ class LumenService : LifecycleService() {
         internal fun resetForegroundStateForTest() {
             inForeground = false
             running = false
+            notificationDropped = false
             foregroundRefusalsInARow.set(0)
         }
 
         internal fun markRunningForTest() {
             running = true
+        }
+
+        internal fun markNotificationDroppedForTest() {
+            notificationDropped = true
         }
 
         // Documented intent actions. Tied to roadmap candidates C13 (off),
