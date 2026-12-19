@@ -9,6 +9,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * A LineageOS 23.2 phone on the SurfaceFlinger driver lost the filter every
@@ -16,6 +18,7 @@ import org.junit.Test
  * again on screen on, but with the target it had already committed, which the
  * gate drops as a duplicate, so nothing was sent. These cover what is sent now.
  */
+@RunWith(RobolectricTestRunner::class)
 class FilterReassertTest {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -49,6 +52,17 @@ class FilterReassertTest {
         // delays themselves and the last one inside two seconds.
         assertThat(clock.waits).containsExactly(200L, 500L, 1_300L).inOrder()
         assertThat(clock.release()).isFalse()
+    }
+
+    @Test fun `the filter is back once the system's Night Light fade is over`() {
+        reassert.schedule(SystemColorSettingsWatcher.REASSERT_DELAYS_MS)
+        while (clock.release()) Unit
+
+        // The system writes its own matrix on every frame of the fade, so only
+        // a pass that comes after the last frame stays on screen.
+        val passTimes = clock.waits.runningReduce(Long::plus)
+        assertThat(passes).isEqualTo(passTimes.size)
+        assertThat(passTimes.last()).isGreaterThan(SystemColorSettingsWatcher.NIGHT_LIGHT_FADE_MS)
     }
 
     @Test fun `a second event starts over instead of stacking passes`() {

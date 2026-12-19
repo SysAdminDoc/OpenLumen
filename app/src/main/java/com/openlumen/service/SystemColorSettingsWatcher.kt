@@ -252,7 +252,15 @@ internal class SystemColorSettingsWatcher(
          * change. `ColorDisplayService` reacts to the same row through its own
          * observer, so writing at once can land before the system's matrix and
          * lose. The second pass covers a slow system_server.
+         *
+         * Night Light does not change in one write. The system fades it in and
+         * out over [NIGHT_LIGHT_FADE_MS] and sends a matrix on every frame, so
+         * the first two passes are gone by the next one, and a fade out ends
+         * on identity. The last pass comes after that fade.
          */
-        val REASSERT_DELAYS_MS = longArrayOf(500L, 2_000L)
+        val REASSERT_DELAYS_MS = longArrayOf(500L, 2_000L, 3_500L)
+
+        /** `ColorDisplayService.TRANSITION_DURATION` in AOSP. */
+        const val NIGHT_LIGHT_FADE_MS = 3_000L
     }
 }
