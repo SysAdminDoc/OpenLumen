@@ -201,8 +201,19 @@ internal fun nextScheduleWake(prefs: Preferences?, mode: ScheduleMode, now: Zone
     listOfNotNull(
         nextTransition(mode, now),
         prefs?.let { nextProgressiveStep(it, mode, now) },
-        prefs?.let { nextBedtimeStart(it, mode, now) }
+        prefs?.let { nextBedtimeStart(it, mode, now) },
+        prefs?.let { pauseEnd(it, now) }
     ).minOrNull()
+
+/**
+ * When the notification's pause ends, if it ends after [now]. The same alarm
+ * that moves the schedule along brings the filter back, so a pause that
+ * expires with the screen on does not wait for the next screen-on.
+ */
+private fun pauseEnd(prefs: Preferences, now: ZonedDateTime): ZonedDateTime? =
+    prefs.pausedUntilMs
+        .takeIf { prefs.isPausedAt(now.toInstant().toEpochMilli()) }
+        ?.let { ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), now.zone) }
 
 /**
  * Whether the bedtime set in [prefs] falls inside the schedule's window: the

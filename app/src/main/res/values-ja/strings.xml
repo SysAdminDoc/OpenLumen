@@ -8,6 +8,7 @@
     <string name="nav_about">アプリ情報</string>
 
     <string name="home_filter_off">フィルターはオフです</string>
+    <string name="home_paused_title">フィルタ一時停止中</string>
     <string name="home_filter_on">フィルターはオンです</string>
     <string name="home_preset_shown_day">日中は%1$s</string>
     <string name="home_preset_shown_bedtime">就寝時は%1$s</string>
@@ -333,8 +334,12 @@
     <string name="notif_title_standby">OpenLumen 待機中</string>
     <string name="notif_status_filtering">フィルタ適用中</string>
     <string name="notif_status_standby">待機中、フィルターは未適用</string>
+    <string name="notif_title_paused">OpenLumen 一時停止中</string>
+    <string name="notif_status_paused">%1$s に再開</string>
     <string name="notif_action_off">オフにする</string>
-    <string name="notif_action_cycle">次のプリセット</string>
+    <string name="notif_action_pause_15">15分一時停止</string>
+    <string name="notif_action_pause_30">30分一時停止</string>
+    <string name="notif_action_resume">再開</string>
     <string name="notif_alarm_countdown">アラームまで %1$d 時間 %2$d 分</string>
     <string name="notif_solar_location_required">ソーラースケジュールには有効な位置情報が必要です</string>
     <string name="notif_permission_title">通知がオフです</string>
