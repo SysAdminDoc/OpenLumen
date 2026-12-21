@@ -105,7 +105,7 @@ The app falls back gracefully. Auto prefers the best available root path (`Surfa
 - Grayscale tile and four preset tiles that follow your favorites
 - 1 × 1 toggle widget
 - 4 × 1 favorites widget (tap a chip to switch presets)
-- Foreground-service notification with Turn-off and Next-preset actions
+- Foreground-service notification with Turn-off and Next-preset actions. Turning off from it leaves a notification with Turn on
 - Token-authenticated Tasker / Termux / ADB intent surface, off by default (`docs/automation.md`)
 
 **Persistence + reliability**

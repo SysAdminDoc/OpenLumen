@@ -337,6 +337,9 @@
     <string name="notif_action_cycle">Siguiente ajuste</string>
     <string name="notif_alarm_countdown">%1$d h %2$d min hasta la alarma</string>
     <string name="notif_solar_location_required">El horario solar necesita una ubicación válida</string>
+    <string name="notif_title_off">OpenLumen desactivado</string>
+    <string name="notif_status_off">Filtro desactivado hasta que lo actives</string>
+    <string name="notif_action_on">Activar</string>
     <string name="notif_permission_title">Las notificaciones están desactivadas</string>
     <string name="notif_permission_rationale">Permite las notificaciones para que OpenLumen pueda mostrar su estado y sus acciones de recuperación.</string>
     <string name="notif_permission_settings_body">Android bloqueó otra solicitud. Activa las notificaciones de OpenLumen en los ajustes del sistema.</string>
