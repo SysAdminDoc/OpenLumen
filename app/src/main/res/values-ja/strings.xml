@@ -337,6 +337,9 @@
     <string name="notif_action_cycle">次のプリセット</string>
     <string name="notif_alarm_countdown">アラームまで %1$d 時間 %2$d 分</string>
     <string name="notif_solar_location_required">ソーラースケジュールには有効な位置情報が必要です</string>
+    <string name="notif_title_off">OpenLumen オフ</string>
+    <string name="notif_status_off">オンにするまでフィルターはオフのままです</string>
+    <string name="notif_action_on">オンにする</string>
     <string name="notif_permission_title">通知がオフです</string>
     <string name="notif_permission_rationale">OpenLumen が状態と復旧操作を表示できるよう、通知を許可してください。</string>
     <string name="notif_permission_settings_body">Androidが再度の確認をブロックしました。システム設定でOpenLumenの通知を有効にしてください。</string>

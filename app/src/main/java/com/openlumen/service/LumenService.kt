@@ -311,12 +311,8 @@ class LumenService : LifecycleService() {
             ACTION_TURN_OFF -> lifecycleScope.launch {
                 turnOffImmediately("intent", blunt = isEmergencyTurnOff(intent))
             }
-            ACTION_TURN_ON -> lifecycleScope.launch {
-                if (isUserUnlocked()) prefs.update { it.withFilterEnabled(true) }
-            }
-            ACTION_TOGGLE -> lifecycleScope.launch {
-                if (isUserUnlocked()) prefs.update { it.toggledFilterEnabled() }
-            }
+            ACTION_TURN_ON -> writeEnabled { it.withFilterEnabled(true) }
+            ACTION_TOGGLE -> writeEnabled { it.toggledFilterEnabled() }
             ACTION_REEVALUATE -> lifecycleScope.launch {
                 if (isUserUnlocked()) latestPrefs.get()?.let { p ->
                     val active = applyIfShouldBeActive(p)
@@ -596,7 +592,7 @@ class LumenService : LifecycleService() {
     private val lastNotificationActive = AtomicReference<Boolean?>(null)
 
     private fun updateNotification(p: Preferences, active: Boolean, force: Boolean = false) {
-        if (!p.enabled) return
+        if (!p.enabled || notificationHandedOver) return
         if (!force && lastNotificationActive.get() == active) return
         lastNotificationActive.set(active)
 
@@ -751,12 +747,107 @@ class LumenService : LifecycleService() {
         }.onFailure { Log.w(tag, "filter state broadcast failed: ${it.message}") }
     }
 
+    /**
+     * Turn-on and toggle commands whose preference write has not landed yet.
+     * A stopped service started by one of them sees the stored `enabled =
+     * false` first, and stopping on it lost the command: the write landed on
+     * a service already on its way out, and the filter stayed off while the
+     * switch said on.
+     */
+    private val pendingEnableWrites = AtomicInteger(0)
+
+    /** Counted synchronously, before the write is even launched; see [pendingEnableWrites]. */
+    private fun writeEnabled(transform: (Preferences) -> Preferences) {
+        pendingEnableWrites.incrementAndGet()
+        lifecycleScope.launch {
+            try {
+                if (isUserUnlocked()) prefs.update(transform)
+            } finally {
+                pendingEnableWrites.decrementAndGet()
+            }
+        }
+    }
+
+    /**
+     * Whether a turn-on overtook the settings a stop is acting on. The count
+     * is read first: a write it no longer covers has landed, so the stored
+     * settings show it. Before the first unlock there is nothing to read.
+     */
+    private suspend fun turnedBackOn(): Boolean =
+        pendingEnableWrites.get() > 0 || (isUserUnlocked() && prefs.flow.first().enabled)
+
     private suspend fun clearAndStop() {
+        // The emission that follows the turn-on decides instead.
+        if (turnedBackOn()) return
         engineController.hardClearOutputs("filter disabled")
+        // A turn-on that arrived during the clear.
+        if (turnedBackOn()) return
+        stopAfterTurnOff()
+    }
+
+    /**
+     * Set by the notification's Turn off: the notification stays behind with
+     * a Turn on button when the service stops. The other ways to switch off
+     * have their own switch right there, and the emergency off clears it all.
+     */
+    @Volatile private var leaveOffNotification = false
+
+    /** The notification is no longer this service's; a late status post must not replace it. */
+    @Volatile private var notificationHandedOver = false
+
+    /**
+     * Stop, and after the notification's own Turn off leave the notification
+     * behind as an ordinary one that says so and offers Turn on. The system
+     * keeps it, so nothing of the app has to stay running for it. The next
+     * start of the service posts over it under the same id.
+     */
+    private fun stopAfterTurnOff() {
+        if (leaveOffNotification) {
+            leaveOffNotification = false
+            notificationHandedOver = true
+            runCatching {
+                // Detached first: a post while the service still holds the
+                // notification would go down with it.
+                stopForeground(STOP_FOREGROUND_DETACH)
+                getSystemService(NotificationManager::class.java)
+                    ?.notify(NOTIFICATION_ID, offNotification())
+            }.onFailure { Log.w(tag, "off notification failed: ${it.message}") }
+        }
         stopSelf()
     }
 
+    /**
+     * Not ongoing: a swipe is the user saying they are done with it. The
+     * button starts the service, which Android allows from the background for
+     * a tap on a notification.
+     */
+    private fun offNotification(): Notification {
+        val tapIntent = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val onIntent = PendingIntent.getForegroundService(
+            this, 5,
+            turnOnIntent(this),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, getString(R.string.notif_channel_id))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.notif_title_off))
+            .setContentText(getString(R.string.notif_status_off))
+            .setContentIntent(tapIntent)
+            .setShowWhen(false)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(0, getString(R.string.notif_action_on), onIntent)
+            .build()
+    }
+
     private suspend fun turnOffImmediately(source: String, blunt: Boolean) {
+        // Before the write: the preferences observer sees it too, and either
+        // of the two may be the one that stops the service.
+        leaveOffNotification = !blunt
         if (isUserUnlocked()) {
             val disabledPrefs = (latestPrefs.get() ?: Preferences()).copy(enabled = false)
             directBootMirror.mirror(disabledPrefs, active = false, matrix = LumenMatrix.IDENTITY)
@@ -772,7 +863,7 @@ class LumenService : LifecycleService() {
         // the next boot; that means it cannot tell anyone the clear actually
         // happened. This can, and the automation receiver waits for it.
         TurnOffAcknowledgement.record(this)
-        stopSelf()
+        stopAfterTurnOff()
     }
 
     /**
@@ -1138,6 +1229,10 @@ class LumenService : LifecycleService() {
          * outside the app can set this.
          */
         const val EXTRA_ORDINARY_TURN_OFF = "com.openlumen.extra.ORDINARY_TURN_OFF"
+
+        /** The Turn on intent of the notification a turn-off leaves behind. */
+        internal fun turnOnIntent(context: Context): Intent =
+            Intent(context, LumenService::class.java).setAction(ACTION_TURN_ON)
 
         /** The Turn off intent the foreground notification fires. */
         internal fun ordinaryTurnOffIntent(context: Context): Intent =
