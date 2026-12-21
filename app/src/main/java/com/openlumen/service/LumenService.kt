@@ -595,6 +595,9 @@ class LumenService : LifecycleService() {
 
     private val lastNotificationActive = AtomicReference<Boolean?>(null)
 
+    /** The phase on screen after the last decision, for the notification. */
+    @Volatile private var shownPhase: FilterPhase = FilterPhase.OFF
+
     private fun updateNotification(p: Preferences, active: Boolean, force: Boolean = false) {
         if (!p.enabled) return
         if (!force && lastNotificationActive.get() == active) return
@@ -661,6 +664,21 @@ class LumenService : LifecycleService() {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .addAction(0, getString(R.string.notif_action_cycle), cycleIntent)
                 .addAction(0, getString(R.string.notif_action_off), offIntent)
+                .apply {
+                    // The bar moves the preset's intensity, so it shows while
+                    // the preset is what the screen carries: not under the day
+                    // filter, whose strength is its temperature, and not in
+                    // standby.
+                    if (active && (shownPhase == FilterPhase.NIGHT || shownPhase == FilterPhase.BEDTIME)) {
+                        IntensityNotificationViews.applyTo(
+                            builder = this,
+                            context = this@LumenService,
+                            title = getString(R.string.notif_title_filtering),
+                            text = contentText,
+                            intensity = p.presetIntensity
+                        )
+                    }
+                }
                 .build()
             nm.notify(NOTIFICATION_ID, notification)
         }.onFailure { Log.w(tag, "notification update failed: ${it.message}") }
@@ -803,6 +821,7 @@ class LumenService : LifecycleService() {
         )
         val phase = filterPhase(p, mode, scheduleActive, lightActive, now)
         val shouldBeActive = phase != FilterPhase.OFF
+        shownPhase = phase
         val matrix = phaseMatrix(p, phase, now)
         // Day to evening, evening to bedtime and back are schedule transitions
         // like off to on, so they fade; the gate alone would treat them as a

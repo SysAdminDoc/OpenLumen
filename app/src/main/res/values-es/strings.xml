@@ -336,6 +336,8 @@
     <string name="notif_action_off">Desactivar</string>
     <string name="notif_action_cycle">Siguiente ajuste</string>
     <string name="notif_alarm_countdown">%1$d h %2$d min hasta la alarma</string>
+    <string name="notif_intensity_label">Intensidad</string>
+    <string name="notif_intensity_step">Poner la intensidad al %1$d%%</string>
     <string name="notif_solar_location_required">El horario solar necesita una ubicación válida</string>
     <string name="notif_permission_title">Las notificaciones están desactivadas</string>
     <string name="notif_permission_rationale">Permite las notificaciones para que OpenLumen pueda mostrar su estado y sus acciones de recuperación.</string>
