@@ -311,12 +311,8 @@ class LumenService : LifecycleService() {
             ACTION_TURN_OFF -> lifecycleScope.launch {
                 turnOffImmediately("intent", blunt = isEmergencyTurnOff(intent))
             }
-            ACTION_TURN_ON -> lifecycleScope.launch {
-                if (isUserUnlocked()) prefs.update { it.withFilterEnabled(true) }
-            }
-            ACTION_TOGGLE -> lifecycleScope.launch {
-                if (isUserUnlocked()) prefs.update { it.toggledFilterEnabled() }
-            }
+            ACTION_TURN_ON -> writeEnabled { it.withFilterEnabled(true) }
+            ACTION_TOGGLE -> writeEnabled { it.toggledFilterEnabled() }
             ACTION_REEVALUATE -> lifecycleScope.launch {
                 if (isUserUnlocked()) latestPrefs.get()?.let { p ->
                     val active = applyIfShouldBeActive(p)
@@ -751,8 +747,41 @@ class LumenService : LifecycleService() {
         }.onFailure { Log.w(tag, "filter state broadcast failed: ${it.message}") }
     }
 
+    /**
+     * Turn-on and toggle commands whose preference write has not landed yet.
+     * A stopped service started by one of them sees the stored `enabled =
+     * false` first, and stopping on it lost the command: the write landed on
+     * a service already on its way out, and the filter stayed off while the
+     * switch said on.
+     */
+    private val pendingEnableWrites = AtomicInteger(0)
+
+    /** Counted synchronously, before the write is even launched; see [pendingEnableWrites]. */
+    private fun writeEnabled(transform: (Preferences) -> Preferences) {
+        pendingEnableWrites.incrementAndGet()
+        lifecycleScope.launch {
+            try {
+                if (isUserUnlocked()) prefs.update(transform)
+            } finally {
+                pendingEnableWrites.decrementAndGet()
+            }
+        }
+    }
+
+    /**
+     * Whether a turn-on overtook the settings a stop is acting on. The count
+     * is read first: a write it no longer covers has landed, so the stored
+     * settings show it. Before the first unlock there is nothing to read.
+     */
+    private suspend fun turnedBackOn(): Boolean =
+        pendingEnableWrites.get() > 0 || (isUserUnlocked() && prefs.flow.first().enabled)
+
     private suspend fun clearAndStop() {
+        // The emission that follows the turn-on decides instead.
+        if (turnedBackOn()) return
         engineController.hardClearOutputs("filter disabled")
+        // A turn-on that arrived during the clear.
+        if (turnedBackOn()) return
         stopSelf()
     }
 
