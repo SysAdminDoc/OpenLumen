@@ -775,6 +775,9 @@ class LumenService : LifecycleService() {
         stopSelf()
     }
 
+    /** The settings the last apply ran with; see [settingsMovedPhase]. */
+    private val lastAppliedPrefs = AtomicReference<Preferences?>(null)
+
     /**
      * Filter is active when either:
      *  - The schedule is active right now (time / solar / always-on), OR
@@ -808,6 +811,13 @@ class LumenService : LifecycleService() {
         // like off to on, so they fade; the gate alone would treat them as a
         // slider move and jump.
         val phaseChanged = filterPhaseTracker.changedTo(phase)
+        // The transition is for the schedule's boundaries. A switch or a new
+        // schedule time that moves the phase right now lands at once, like
+        // every other change the user makes, and leaves the apply below
+        // nothing to do.
+        if (settingsMovedPhase(lastAppliedPrefs.getAndSet(p), p, lightActive, now, ::mapMode)) {
+            engineController.applyIfNeeded(shouldBeActive, matrix, transitionDurationMs = 0L)
+        }
         directBootMirror.mirror(
             p,
             active = shouldBeActive,
