@@ -9,7 +9,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Start the service from the device-protected mirror, which is all there is to
- * read before the first unlock.
+ * read before the first unlock. Shared by the two broadcasts that can arrive
+ * by then: the locked boot itself, and an update installed after it.
  */
 internal object DirectBootRestore {
 

@@ -3,7 +3,9 @@ package com.openlumen.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.UserManager
 import android.util.Log
+import com.openlumen.prefs.DirectBootStateStore
 import com.openlumen.prefs.PreferencesStore
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +38,14 @@ import javax.inject.Inject
  * the background. The update is not a panic signal, so the crash-log check is
  * skipped for it.
  *
+ * An update can also land between a restart and the first unlock, when the
+ * preferences are still encrypted. They must not be read then, not even to
+ * look: the file seems missing, so the DataStore answers with the defaults and
+ * goes on answering with them in this process until something is saved. The
+ * filter would read as off, and still would when BOOT_COMPLETED reaches the
+ * same process after the unlock. So the locked case restores from the
+ * device-protected mirror, as a locked boot does.
+ *
  * Boot-panic reset (C85):
  *
  * If the crash log was written within [PANIC_WINDOW_MS] before this boot, we treat the
@@ -49,6 +59,7 @@ class BootReceiver : BroadcastReceiver() {
     private val tag = "OpenLumen/BootRecv"
 
     @Inject lateinit var prefs: PreferencesStore
+    @Inject lateinit var directBootState: DirectBootStateStore
 
     override fun onReceive(context: Context, intent: Intent) {
         val afterUpdate = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
@@ -59,6 +70,17 @@ class BootReceiver : BroadcastReceiver() {
         val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
         scope.launch {
             try {
+                if (!isUserUnlocked(context)) {
+                    DirectBootRestore.start(
+                        context,
+                        directBootState,
+                        tag,
+                        exemption = exemptionFor(afterUpdate),
+                        source = if (afterUpdate) "package-replaced-locked" else "boot-locked"
+                    )
+                    return@launch
+                }
+
                 if (!afterUpdate && recentCrashSuggestsPanic(context)) {
                     Log.w(tag, "Recent crash log detected; forcing enabled=false")
                     runCatching {
@@ -77,11 +99,7 @@ class BootReceiver : BroadcastReceiver() {
                     context,
                     svc,
                     tag,
-                    exemption = if (afterUpdate) {
-                        LumenServiceStarter.Exemption.SYSTEM_BROADCAST
-                    } else {
-                        LumenServiceStarter.Exemption.BOOT
-                    },
+                    exemption = exemptionFor(afterUpdate),
                     source = if (afterUpdate) "package-replaced" else "boot"
                 )
                 if (result.started) {
@@ -94,6 +112,16 @@ class BootReceiver : BroadcastReceiver() {
             }
         }
     }
+
+    private fun exemptionFor(afterUpdate: Boolean): LumenServiceStarter.Exemption =
+        if (afterUpdate) {
+            LumenServiceStarter.Exemption.SYSTEM_BROADCAST
+        } else {
+            LumenServiceStarter.Exemption.BOOT
+        }
+
+    private fun isUserUnlocked(context: Context): Boolean =
+        (context.getSystemService(Context.USER_SERVICE) as? UserManager)?.isUserUnlocked != false
 
     /**
      * Heuristic: did the crash log get touched within [PANIC_WINDOW_MS] of
