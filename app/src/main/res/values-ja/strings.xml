@@ -336,6 +336,8 @@
     <string name="notif_action_off">オフにする</string>
     <string name="notif_action_cycle">次のプリセット</string>
     <string name="notif_alarm_countdown">アラームまで %1$d 時間 %2$d 分</string>
+    <string name="notif_intensity_label">強度</string>
+    <string name="notif_intensity_step">強度を %1$d%% にする</string>
     <string name="notif_solar_location_required">ソーラースケジュールには有効な位置情報が必要です</string>
     <string name="notif_permission_title">通知がオフです</string>
     <string name="notif_permission_rationale">OpenLumen が状態と復旧操作を表示できるよう、通知を許可してください。</string>
