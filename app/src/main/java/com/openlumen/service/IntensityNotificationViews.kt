@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
  *
  * A notification cannot hold a slider: RemoteViews has no SeekBar, and
  * SystemUI refuses to inflate any view class it does not allow, which takes
- * the app down with it. The bar is a progress bar under ten equal cells, and
+ * the app down with it. The bar is a progress bar under ten cells, and
  * a tap on a cell sets 10% to 100% through [LumenService.ACTION_SET_INTENSITY].
  * The collapsed view keeps the title and status the standard template shows.
  */

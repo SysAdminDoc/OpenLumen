@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification's intensity bar: the platform's horizontal progress bar,
+     but as thick as the view, so it looks like something to tap. The track is
+     the same accent at under a third of its strength, because the platform's own
+     track color is not public. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape
+            android:shape="rectangle"
+            android:tint="?android:attr/colorControlActivated">
+            <corners android:radius="7dp" />
+            <solid android:color="#4DFFFFFF" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <scale android:scaleWidth="100%">
+            <shape
+                android:shape="rectangle"
+                android:tint="?android:attr/colorControlActivated">
+                <corners android:radius="7dp" />
+                <solid android:color="#FFFFFFFF" />
+            </shape>
+        </scale>
+    </item>
+</layer-list>

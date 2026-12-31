@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Expanded: title, status and the intensity bar. A notification cannot
      hold a slider (RemoteViews has no SeekBar), so the bar is a progress bar
-     under ten equal cells; tapping a cell sets 10%..100%. -->
+     under ten cells; tapping a cell sets 10%..100%.
+
+     A tap that misses the cells opens the app, or lands on the buttons right
+     below, so the cells are much taller than the bar: they start under the
+     status line, cover the label, and leave room under the bar. The bar stops
+     12dp short of both ends, and the first and last cells are those 12dp
+     wider, so a tap just past the end of the bar still counts. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -23,37 +29,47 @@
         android:ellipsize="end"
         android:maxLines="1" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/notif_intensity_label"
-            style="@style/TextAppearance.Compat.Notification.Info"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1" />
-
-        <TextView
-            android:id="@+id/notif_intensity_value"
-            style="@style/TextAppearance.Compat.Notification.Info"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-    </LinearLayout>
-
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="36dp">
+        android:layout_height="wrap_content">
 
-        <ProgressBar
-            android:id="@+id/notif_intensity_bar"
-            style="@android:style/Widget.Material.ProgressBar.Horizontal"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:max="100" />
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/notif_intensity_label"
+                    style="@style/TextAppearance.Compat.Notification.Info"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/notif_intensity_value"
+                    style="@style/TextAppearance.Compat.Notification.Info"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/notif_intensity_bar"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="14dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="22dp"
+                android:max="100"
+                android:progressDrawable="@drawable/notification_intensity_bar" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -63,7 +79,7 @@
 
             <FrameLayout
                 android:id="@+id/notif_step_1"
-                android:layout_width="0dp"
+                android:layout_width="12dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1" />
 
@@ -117,7 +133,7 @@
 
             <FrameLayout
                 android:id="@+id/notif_step_10"
-                android:layout_width="0dp"
+                android:layout_width="12dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1" />
 
